@@ -188,7 +188,7 @@ let sig = signer.sign_ctx(&mut OsRng, b"8gentz-agent-v1", msg)?;
 
 | Version | Date | Artifacts |
 |---------|------|-----------|
-| **v0.5.3-rc.1** | Unreleased | [crates.io](https://crates.io/crates/pqc-sig/0.5.3-rc.1) |
+| **v0.5.3-rc.1** | 2026-11-30 | [crates.io](https://crates.io/crates/pqc-sig/0.5.3-rc.1) |
 | v0.5.2 | 2026-11-16 | [crates.io](https://crates.io/crates/pqc-sig/0.5.2) |
 | v0.5.1 | 2026-10-23 | [crates.io](https://crates.io/crates/pqc-sig/0.5.1) |
 | v0.5.0 | 2026-09-24 | [crates.io](https://crates.io/crates/pqc-sig/0.5.0) |

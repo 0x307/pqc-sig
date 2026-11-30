@@ -1,6 +1,6 @@
 # pqc-sig Release Notes
 
-## v0.5.3-rc.1 (Unreleased)
+## v0.5.3-rc.1 (2026-11-30)
 
 **A release candidate that adds API and changes nothing existing.** The new `jose-composite`
 feature implements `ML-DSA-65-ES256` from `draft-ietf-jose-pq-composite-sigs-07`, AKP JWKs for
@@ -10,7 +10,7 @@ composite, checked against npm `jose` in CI. Signing emits low-S ECDSA, and
 feature moves to ed25519-dalek 3, which clears RUSTSEC-2026-0620 with Ed25519 output
 unchanged. A release candidate: the draft may still change. See `CHANGELOG.md`.
 
-## v0.5.2 (Unreleased)
+## v0.5.2 (2026-11-16)
 
 **A patch release with no API, behaviour or wire change.** NIST ACVP vectors for ML-DSA-65
 (keyGen, sigGen, sigVer) now run in CI. The unused `subtle` dependency is gone. The docs no

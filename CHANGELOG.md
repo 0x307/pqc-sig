@@ -57,7 +57,7 @@ brings in 0.4.3. Taken from `git diff v0.4.0 v0.4.3`:
 
 ## [Unreleased]
 
-## [0.5.3-rc.1] - Unreleased
+## [0.5.3-rc.1] - 2026-11-30
 
 ### Security
 
