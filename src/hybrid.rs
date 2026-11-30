@@ -205,7 +205,12 @@ pub struct HybridSigner {
 impl HybridSigner {
     /// Generate a new hybrid keypair (Ed25519 + ML-DSA-65) using the provided RNG.
     pub fn generate<R: CryptoRng + RngCore>(rng: &mut R) -> SigResult<Self> {
-        let ed25519_key = Ed25519SigningKey::generate(rng);
+        // ed25519-dalek 3 takes a rand_core 0.10 RNG; this crate's callers pass rand_core 0.6.
+        // `generate` is exactly "fill 32 bytes, build the key from them", so do that here.
+        let mut ed25519_seed = [0u8; 32];
+        rng.fill_bytes(&mut ed25519_seed);
+        let ed25519_key = Ed25519SigningKey::from_bytes(&ed25519_seed);
+        ed25519_seed.zeroize();
         let ml_dsa_key = MlDsa65Keypair::generate(rng)?;
         Ok(Self { ed25519_key, ml_dsa_key })
     }
@@ -597,5 +602,26 @@ mod tests {
         sig.pqc[0] ^= 0xFF;
         let err = HybridSigner::verify_ctx(&pk, b"8gentz-agent-v1", b"hello", &sig).unwrap_err();
         assert_eq!(err, SigError::HybridPqcFailed);
+    }
+
+    /// RFC 8032 section 7.1, TEST 1. Pins the Ed25519 half to published bytes, so a change of
+    /// the Ed25519 backend cannot alter what this crate signs or derives.
+    #[test]
+    fn ed25519_half_matches_rfc_8032_test_1() {
+        let seed: [u8; 32] = hex::decode("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
+            .unwrap()
+            .try_into()
+            .unwrap();
+        let signer = HybridSigner::from_ed25519_secret(&mut OsRng, &seed).unwrap();
+        assert_eq!(
+            hex::encode(signer.public_key().classical),
+            "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+        );
+        let sig = signer.sign(b"").unwrap();
+        assert_eq!(
+            hex::encode(&sig.classical),
+            "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+        );
+        HybridSigner::verify(b"", &sig, &signer.public_key()).unwrap();
     }
 }
