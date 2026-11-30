@@ -53,6 +53,10 @@ fn-dsa = { version = "0.4", optional = true }
 # this crate is otherwise PQC-only)
 ed25519-dalek = { version = "3", default-features = false, features = ["alloc", "zeroize", "rand_core"], optional = true }
 
+# SHA-256 for RFC 7638 JWK thumbprints (jose-composite only). Hashing, not a signature
+# implementation, so it does not count against the encoding-only check.
+sha2 = { version = "0.10", default-features = false, optional = true }
+
 # RNG abstraction — caller provides RNG, no OsRng hardcoding in library code
 rand_core = { version = "0.6", default-features = false }
 
@@ -99,6 +103,10 @@ fndsa = ["dep:fn-dsa"]
 # Implies ml-dsa, which it is built on.
 hybrid = ["ml-dsa", "dep:ed25519-dalek"]
 
+# jose-composite: JOSE/JWK support for ML-DSA-65 (RFC 9964, `kty: AKP`) with RFC 7638 /
+# RFC 9278 thumbprints. Implies ml-dsa. Independent of `hybrid`.
+jose-composite = ["ml-dsa", "dep:sha2"]
+
 [package.metadata.docs.rs]
 all-features = true
 
@@ -139,6 +147,10 @@ required-features = ["ml-dsa", "slh-dsa"]
 [[test]]
 name = "acvp_ml_dsa_65"
 required-features = ["ml-dsa"]
+
+[[test]]
+name = "jose_jwk"
+required-features = ["jose-composite"]
 
 [[test]]
 name = "fn_dsa_tests"

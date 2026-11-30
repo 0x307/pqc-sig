@@ -193,6 +193,10 @@ pub mod fips206;
 #[cfg(feature = "hybrid")]
 pub mod hybrid;
 
+/// JOSE support (JWK for ML-DSA-65, RFC 9964). Requires the `jose-composite` feature.
+#[cfg(feature = "jose-composite")]
+pub mod jose;
+
 // ── Top-Level Re-exports ──────────────────────────────────────────────────────
 
 pub use error::{SigError, SigResult};
