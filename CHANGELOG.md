@@ -55,6 +55,31 @@ brings in 0.4.3. Taken from `git diff v0.4.0 v0.4.3`:
 0.4.3 was released from the `release/0.4` branch, so its full entry is in that branch's
 `CHANGELOG.md`, not below.
 
+## [Unreleased]
+
+### Security
+
+- **`hybrid`: ed25519-dalek 2.2 to 3.0**, which moves curve25519-dalek to 5.1 or later and
+  clears RUSTSEC-2026-0620 (AVX-512 scalar multiplication bug). No public type changed.
+  Ed25519 output is unchanged, pinned by an RFC 8032 known-answer test.
+
+### Added
+
+- **`jose-composite` feature** (implies `ml-dsa`): `pqc_sig::jose`.
+  - AKP JWK (RFC 9964) for ML-DSA-65 and for the composite, strict decode, byte-for-byte
+    round trip, RFC 7638 thumbprints and RFC 9278 thumbprint URIs.
+  - `ML-DSA-65-ES256` as in `draft-ietf-jose-pq-composite-sigs-07` (23 November 2026) and
+    RFC 10073, with the P-256 half from RustCrypto `p256` 0.14. Both halves must verify.
+    Verified against the draft's Appendix A.1 example. No third-party verifier exists yet.
+  - Compact JWS sign and verify for `ML-DSA-65` (empty context) and `ML-DSA-65-ES256`; the
+    header `alg` must equal the key's `alg`.
+  - An interop test against npm `jose` 6.1+ on Node 24.7+ (`tests/interop/`), required in CI.
+- `CompositePublicKey::verify_strict` and `jws::verify_compact_strict`, which refuse a
+  high-S ECDSA half. Signing always emits low-S; standard verification still accepts both,
+  as the draft requires. ECDSA signatures are malleable, so do not hash a signature into an
+  identifier unless you verified strictly.
+- The `hybrid` feature is unchanged and still not the IETF composite.
+
 ## [0.5.2] - 2026-11-16
 
 A patch release. No API break, no change to behaviour, and no change to any wire encoding:

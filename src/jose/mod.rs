@@ -1,12 +1,12 @@
-//! JOSE support: JWK for ML-DSA-65 (RFC 9964, `kty: AKP`) with RFC 7638 and RFC 9278
-//! thumbprints.
+//! JOSE support: AKP JWK (RFC 9964) with RFC 7638 and RFC 9278 thumbprints, compact JWS, and
+//! the `ML-DSA-65-ES256` composite of `draft-ietf-jose-pq-composite-sigs-07`.
 //!
 //! Requires the `jose-composite` feature. The existing `hybrid` feature (Ed25519 and
 //! ML-DSA-65) is a separate construction and is untouched by this module.
 //!
-//! * [`jwk`]: AKP JWK encoding and thumbprints.
-//! * [`composite`]: the `ML-DSA-65-ES256` composite signature.
-//! * [`jws`]: compact JWS signing and verification for both algorithms.
+//! * [`jwk`](self::jwk): AKP JWK encoding and thumbprints.
+//! * [`composite`](self::composite): the `ML-DSA-65-ES256` composite signature.
+//! * [`jws`](self::jws): compact JWS signing and verification for both algorithms.
 
 pub mod composite;
 pub mod jwk;
