@@ -57,6 +57,8 @@ brings in 0.4.3. Taken from `git diff v0.4.0 v0.4.3`:
 
 ## [Unreleased]
 
+## [0.5.3-rc.1] - Unreleased
+
 ### Security
 
 - **`hybrid`: ed25519-dalek 2.2 to 3.0**, which moves curve25519-dalek to 5.1 or later and
