@@ -58,6 +58,9 @@ jobs:
       - name: cargo build --target wasm32-unknown-unknown --no-default-features --features ml-dsa,slh-dsa,fndsa,hybrid
         run: cargo build --target wasm32-unknown-unknown --no-default-features --features ml-dsa,slh-dsa,fndsa,hybrid --verbose
 
+      - name: cargo build --target wasm32-unknown-unknown --no-default-features --features jose-composite
+        run: cargo build --target wasm32-unknown-unknown --no-default-features --features jose-composite --verbose
+
       - name: Record job elapsed time
         if: always()
         run: |

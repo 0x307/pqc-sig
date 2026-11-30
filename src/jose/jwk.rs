@@ -37,6 +37,7 @@ use crate::error::{SigError, SigResult};
 use crate::fips204::MlDsa65Keypair;
 use crate::types::{SigAlgorithm, SigPublicKey, SigSecretKey};
 
+use super::composite::{CompositeKeypair, CompositePublicKey, ALG_ML_DSA_65_ES256};
 use super::ALG_ML_DSA_65;
 
 /// Prefix of an RFC 9278 JWK thumbprint URI for SHA-256.
@@ -50,6 +51,9 @@ const ML_DSA_65_SEED_LEN: usize = 32;
 pub enum JoseAlg {
     /// Pure ML-DSA-65 (RFC 9964).
     MlDsa65,
+    /// The composite of ML-DSA-65 and ECDSA over P-256
+    /// (`draft-ietf-jose-pq-composite-sigs-07`).
+    MlDsa65Es256,
 }
 
 impl JoseAlg {
@@ -57,6 +61,7 @@ impl JoseAlg {
     pub fn as_str(&self) -> &'static str {
         match self {
             JoseAlg::MlDsa65 => ALG_ML_DSA_65,
+            JoseAlg::MlDsa65Es256 => ALG_ML_DSA_65_ES256,
         }
     }
 
@@ -64,6 +69,7 @@ impl JoseAlg {
     pub fn from_alg_str(s: &str) -> Option<Self> {
         match s {
             ALG_ML_DSA_65 => Some(JoseAlg::MlDsa65),
+            ALG_ML_DSA_65_ES256 => Some(JoseAlg::MlDsa65Es256),
             _ => None,
         }
     }
@@ -154,6 +160,49 @@ impl AkpJwk {
         let mut jwk = Self::from_ml_dsa_65_public(&keypair.public_key())?;
         jwk.private = Some(keypair.secret_key().as_bytes().to_vec());
         Ok(jwk)
+    }
+
+    /// The public JWK for an `ML-DSA-65-ES256` public key.
+    pub fn from_composite_public(public: &CompositePublicKey) -> Self {
+        Self {
+            alg: JoseAlg::MlDsa65Es256,
+            kid: None,
+            public: public.as_bytes().to_vec(),
+            private: None,
+        }
+    }
+
+    /// The JWK for an `ML-DSA-65-ES256` keypair; `priv` is the draft's `SerializePrivateKey`.
+    pub fn from_composite_keypair(keypair: &CompositeKeypair) -> Self {
+        let mut jwk = Self::from_composite_public(&keypair.public_key());
+        jwk.private = Some(keypair.private_key_bytes().to_vec());
+        jwk
+    }
+
+    /// The composite public key, when `alg` is `ML-DSA-65-ES256`.
+    pub fn composite_public_key(&self) -> SigResult<CompositePublicKey> {
+        if self.alg != JoseAlg::MlDsa65Es256 {
+            return Err(SigError::InvalidPublicKey(format!(
+                "JWK alg is {}, not {ALG_ML_DSA_65_ES256}",
+                self.alg.as_str()
+            )));
+        }
+        CompositePublicKey::from_bytes(&self.public)
+    }
+
+    /// The composite keypair, when `alg` is `ML-DSA-65-ES256` and `priv` is present.
+    pub fn composite_keypair(&self) -> SigResult<CompositeKeypair> {
+        if self.alg != JoseAlg::MlDsa65Es256 {
+            return Err(SigError::InvalidSecretKey(format!(
+                "JWK alg is {}, not {ALG_ML_DSA_65_ES256}",
+                self.alg.as_str()
+            )));
+        }
+        let private = self
+            .private
+            .as_ref()
+            .ok_or_else(|| SigError::InvalidSecretKey("JWK has no priv member".to_string()))?;
+        CompositeKeypair::from_private_key_bytes(private)
     }
 
     /// Set the `kid` member.
@@ -274,6 +323,17 @@ impl AkpJwk {
 
     fn validate(&self) -> SigResult<()> {
         match self.alg {
+            JoseAlg::MlDsa65Es256 => {
+                let public = CompositePublicKey::from_bytes(&self.public)?;
+                if let Some(private) = &self.private {
+                    let pair = CompositeKeypair::from_private_key_bytes(private)?;
+                    if pair.public_key() != public {
+                        return Err(SigError::InvalidSecretKey(
+                            "JWK priv does not derive its pub".to_string(),
+                        ));
+                    }
+                }
+            }
             JoseAlg::MlDsa65 => {
                 if self.public.len() != ML_DSA_65_PUBLIC_LEN {
                     return Err(SigError::InvalidPublicKey(format!(

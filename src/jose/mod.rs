@@ -4,10 +4,15 @@
 //! Requires the `jose-composite` feature. The existing `hybrid` feature (Ed25519 and
 //! ML-DSA-65) is a separate construction and is untouched by this module.
 //!
-//! See [`jwk`] for the key encoding.
+//! * [`jwk`]: AKP JWK encoding and thumbprints.
+//! * [`composite`]: the `ML-DSA-65-ES256` composite signature.
+//! * [`jws`]: compact JWS signing and verification for both algorithms.
 
+pub mod composite;
 pub mod jwk;
+pub mod jws;
 
+pub use composite::{CompositeKeypair, CompositePublicKey, ALG_ML_DSA_65_ES256};
 pub use jwk::{AkpJwk, JoseAlg, THUMBPRINT_URI_PREFIX};
 
 /// The JOSE `alg` value for pure ML-DSA-65 (RFC 9964).

@@ -318,7 +318,7 @@ jobs:
       # that can never fail (a renamed crate, an empty tree) fails here instead.
       - name: No signature implementation in the dependency graph
         run: |
-          BACKENDS='^(ml-dsa|slh-dsa|fn-dsa|ed25519-dalek)$'
+          BACKENDS='^(ml-dsa|slh-dsa|fn-dsa|ed25519-dalek|p256|ecdsa)$'
           crates() { cargo tree -e normal --prefix none --format '{p}' "$@" | awk '{print $1}' | sort -u; }
           if ! crates | grep -Eq "$BACKENDS"; then
             echo "::error::Positive control failed: the default build's graph has no signature backend, so this check can't detect one"
