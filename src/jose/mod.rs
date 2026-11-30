@@ -4,9 +4,9 @@
 //! Requires the `jose-composite` feature. The existing `hybrid` feature (Ed25519 and
 //! ML-DSA-65) is a separate construction and is untouched by this module.
 //!
-//! * [`jwk`](self::jwk): AKP JWK encoding and thumbprints.
-//! * [`composite`](self::composite): the `ML-DSA-65-ES256` composite signature.
-//! * [`jws`](self::jws): compact JWS signing and verification for both algorithms.
+//! * [`jwk`](crate::jose::jwk): AKP JWK encoding and thumbprints.
+//! * [`composite`](crate::jose::composite): the `ML-DSA-65-ES256` composite signature.
+//! * [`jws`](crate::jose::jws): compact JWS signing and verification for both algorithms.
 
 pub mod composite;
 pub mod jwk;
