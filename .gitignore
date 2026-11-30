@@ -17,3 +17,6 @@ tests/downstream-consumer-fixture/target
 # these nested ones too.
 !pqc-sig-wasm/Cargo.lock
 !tests/downstream-consumer-fixture/Cargo.lock
+
+# Node side of the JOSE interop test
+tests/interop/node_modules/

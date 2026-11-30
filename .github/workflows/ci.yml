@@ -318,7 +318,7 @@ jobs:
       # that can never fail (a renamed crate, an empty tree) fails here instead.
       - name: No signature implementation in the dependency graph
         run: |
-          BACKENDS='^(ml-dsa|slh-dsa|fn-dsa|ed25519-dalek)$'
+          BACKENDS='^(ml-dsa|slh-dsa|fn-dsa|ed25519-dalek|p256|ecdsa)$'
           crates() { cargo tree -e normal --prefix none --format '{p}' "$@" | awk '{print $1}' | sort -u; }
           if ! crates | grep -Eq "$BACKENDS"; then
             echo "::error::Positive control failed: the default build's graph has no signature backend, so this check can't detect one"
@@ -350,10 +350,40 @@ jobs:
           END=$(date +%s)
           echo "Job elapsed: $((END - JOB_START))s" | tee -a "$GITHUB_STEP_SUMMARY"
 
+  jose-interop:
+    name: JOSE interop with npm jose (Node 24)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (fresh clone)
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      # Node 24.7 is the first release with WebCrypto ML-DSA; jose 6.1 is the first with ML-DSA.
+      - name: Install Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Node version (must be 24.7 or newer)
+        run: node --version
+
+      - name: Install jose (locked by package-lock.json)
+        working-directory: tests/interop
+        run: npm ci --no-audit --no-fund
+
+      # PQC_SIG_REQUIRE_NODE_INTEROP=1 turns the test's "Node not available" skip into a
+      # failure, so this job cannot go green without actually running both directions.
+      - name: pqc-sig <-> jose, both directions, with one-byte-change controls
+        env:
+          PQC_SIG_REQUIRE_NODE_INTEROP: "1"
+        run: cargo test --features jose-composite --test jose_interop --verbose -- --nocapture
+
   clone-to-green:
     name: Record clone-to-green time
     runs-on: ubuntu-latest
-    needs: [default, all-features, packaged-default, packaged-all-features, msrv, wasm-cdylib-build, downstream-consumer, encoding-only]
+    needs: [default, all-features, packaged-default, packaged-all-features, msrv, wasm-cdylib-build, downstream-consumer, encoding-only, jose-interop]
     if: always()
     steps:
       - name: Report critical-path duration

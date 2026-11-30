@@ -1,6 +1,6 @@
 [package]
 name        = "pqc-sig"
-version     = "0.5.2"
+version     = "0.5.3-rc.1"
 edition     = "2021"
 rust-version = "1.87"
 authors     = ["Kenneth Harper"]
@@ -51,7 +51,15 @@ fn-dsa = { version = "0.4", optional = true }
 
 # Hybrid Ed25519 + ML-DSA-65 combiner (pure Rust, no_std + alloc, WASM-compatible, feature-gated —
 # this crate is otherwise PQC-only)
-ed25519-dalek = { version = "2", default-features = false, features = ["alloc", "zeroize", "rand_core"], optional = true }
+ed25519-dalek = { version = "3", default-features = false, features = ["alloc", "zeroize", "rand_core"], optional = true }
+
+# SHA-256 for RFC 7638 JWK thumbprints (jose-composite only). Hashing, not a signature
+# implementation, so it does not count against the encoding-only check.
+sha2 = { version = "0.10", default-features = false, optional = true }
+
+# P-256 for the ECDSA half of the ML-DSA-65-ES256 JOSE composite (jose-composite only).
+# Pure Rust (RustCrypto). `ecdsa` brings arithmetic, signing, verifying and SHA-256.
+p256 = { version = "0.14", default-features = false, features = ["ecdsa"], optional = true }
 
 # RNG abstraction — caller provides RNG, no OsRng hardcoding in library code
 rand_core = { version = "0.6", default-features = false }
@@ -99,6 +107,11 @@ fndsa = ["dep:fn-dsa"]
 # Implies ml-dsa, which it is built on.
 hybrid = ["ml-dsa", "dep:ed25519-dalek"]
 
+# jose-composite: JOSE for ML-DSA-65 (RFC 9964, `kty: AKP`, RFC 7638 / RFC 9278 thumbprints)
+# and the ML-DSA-65-ES256 composite of draft-ietf-jose-pq-composite-sigs-07 (P-256 half via
+# p256). Implies ml-dsa. Independent of `hybrid`.
+jose-composite = ["ml-dsa", "dep:sha2", "dep:p256"]
+
 [package.metadata.docs.rs]
 all-features = true
 
@@ -139,6 +152,18 @@ required-features = ["ml-dsa", "slh-dsa"]
 [[test]]
 name = "acvp_ml_dsa_65"
 required-features = ["ml-dsa"]
+
+[[test]]
+name = "jose_jwk"
+required-features = ["jose-composite"]
+
+[[test]]
+name = "jose_composite"
+required-features = ["jose-composite"]
+
+[[test]]
+name = "jose_interop"
+required-features = ["jose-composite"]
 
 [[test]]
 name = "fn_dsa_tests"

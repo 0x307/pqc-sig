@@ -1,5 +1,15 @@
 # pqc-sig Release Notes
 
+## v0.5.3-rc.1 (Unreleased)
+
+**A release candidate that adds API and changes nothing existing.** The new `jose-composite`
+feature implements `ML-DSA-65-ES256` from `draft-ietf-jose-pq-composite-sigs-07`, AKP JWKs for
+ML-DSA-65 with RFC 7638 and RFC 9278 thumbprints, and compact JWS for `ML-DSA-65` and the
+composite, checked against npm `jose` in CI. Signing emits low-S ECDSA, and
+`verify_strict` refuses the high-S form, because ECDSA signatures are malleable. The `hybrid`
+feature moves to ed25519-dalek 3, which clears RUSTSEC-2026-0620 with Ed25519 output
+unchanged. A release candidate: the draft may still change. See `CHANGELOG.md`.
+
 ## v0.5.2 (Unreleased)
 
 **A patch release with no API, behaviour or wire change.** NIST ACVP vectors for ML-DSA-65

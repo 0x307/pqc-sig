@@ -188,7 +188,8 @@ let sig = signer.sign_ctx(&mut OsRng, b"8gentz-agent-v1", msg)?;
 
 | Version | Date | Artifacts |
 |---------|------|-----------|
-| **v0.5.2** | Unreleased | [crates.io](https://crates.io/crates/pqc-sig/0.5.2) |
+| **v0.5.3-rc.1** | Unreleased | [crates.io](https://crates.io/crates/pqc-sig/0.5.3-rc.1) |
+| v0.5.2 | 2026-11-16 | [crates.io](https://crates.io/crates/pqc-sig/0.5.2) |
 | v0.5.1 | 2026-10-23 | [crates.io](https://crates.io/crates/pqc-sig/0.5.1) |
 | v0.5.0 | 2026-09-24 | [crates.io](https://crates.io/crates/pqc-sig/0.5.0) |
 | v0.4.0 | 2026-09-09 | [crates.io](https://crates.io/crates/pqc-sig/0.4.0) |
@@ -513,6 +514,43 @@ algorithms you use:
 pqc-sig = { version = "0.5", default-features = false, features = ["ml-dsa", "slh-dsa"] }
 ```
 
+## JOSE: JWK, ML-DSA-65 and the `ML-DSA-65-ES256` composite
+
+The `jose-composite` feature (implies `ml-dsa`) adds `pqc_sig::jose`:
+
+- **AKP JWK** for ML-DSA-65 (`kty: "AKP"`, RFC 9964) and for the composite, with strict
+  encode and decode that round-trips byte for byte, RFC 7638 thumbprints, and the RFC 9278
+  thumbprint URI (`urn:ietf:params:oauth:jwk-thumbprint:sha-256:<value>`).
+- **Compact JWS** signing and verification for `ML-DSA-65` (empty context, as RFC 9964
+  requires) and `ML-DSA-65-ES256`. A verifier accepts only the `alg` that equals its key's
+  `alg`, so a bare ES256 or bare ML-DSA-65 signature is refused where the composite is
+  expected, and `none` and HMAC are refused everywhere.
+- **`ML-DSA-65-ES256`** as specified by `draft-ietf-jose-pq-composite-sigs-07` (23 November
+  2026), built on RFC 10073. Both halves must verify. The P-256 half is the pure-Rust
+  RustCrypto `p256` crate. The module docs of `pqc_sig::jose::composite` record the pre-hash
+  decision: SHA-512 for the composite and SHA-256 inside ECDSA, following the draft's text,
+  Table 6 and RFC 10073, which its Table 4 agrees with.
+
+```toml
+pqc-sig = { version = "0.5", features = ["jose-composite"] }
+```
+
+**ECDSA signatures are malleable.** If the ECDSA half `(r, s)` verifies, so does
+`(r, n - s)`, and anyone can compute it without the key, so a message has two valid
+composite signatures. Signing here always emits the low-S form. `verify` and
+`verify_compact` accept both, because the draft requires it (its own example is high-S).
+`CompositePublicKey::verify_strict` and `jws::verify_compact_strict` refuse high-S. **If you
+hash a signature or token to make an identifier (a token id, a replay-cache key), verify
+with the strict functions, or do not hash the signature.**
+
+**No third-party verifier for `ML-DSA-65-ES256` exists yet.** The draft is not an RFC, its
+IANA `alg` values are requested and not assigned, and no JOSE library we know of verifies
+the composite. It is checked here against the draft's own Appendix A.1 example and nothing
+else. Pure `ML-DSA-65` is different: the interop test in `tests/interop/` checks that a
+pqc-sig JWS verifies in npm `jose` (6.1 or newer, on Node 24.7 or newer) and the reverse.
+That test runs in CI only; on a machine without Node 24.7 it skips. `hybrid` (Ed25519 and
+ML-DSA-65) is a different construction and is unchanged.
+
 ## Features
 
 | Feature | Description |
@@ -522,6 +560,7 @@ pqc-sig = { version = "0.5", default-features = false, features = ["ml-dsa", "sl
 | `slh-dsa` (default) | The twelve SLH-DSA parameter sets (FIPS 205) |
 | `fndsa` | Enable FN-DSA/Falcon (pure Rust, WASM-compatible) |
 | `hybrid` | Enable the Ed25519 + ML-DSA-65 hybrid combiner (pure Rust, WASM-compatible). Implies `ml-dsa` |
+| `jose-composite` | JWK (`kty: AKP`), thumbprints and compact JWS for ML-DSA-65, and the `ML-DSA-65-ES256` composite of `draft-ietf-jose-pq-composite-sigs-07` (pure-Rust P-256). Implies `ml-dsa` |
 
 ## Algorithm Selection Guide
 

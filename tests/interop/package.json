@@ -1,0 +1,12 @@
+{
+  "name": "pqc-sig-jose-interop",
+  "private": true,
+  "type": "module",
+  "description": "Node side of the pqc-sig / npm jose ML-DSA-65 interop test. Needs Node 24.7 or newer (WebCrypto ML-DSA).",
+  "engines": {
+    "node": ">=24.7.0"
+  },
+  "dependencies": {
+    "jose": "^6.1.0"
+  }
+}

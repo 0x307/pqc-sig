@@ -23,7 +23,9 @@ const FABRIC_CTX: &[u8] = b"8gentz-fabric-v1";
 fn main() {
     // (a) Stand in for a legacy agent's already-deployed Ed25519 identity. In a real
     // migration this seed would be loaded from existing key storage, not generated.
-    let legacy_key = Ed25519SigningKey::generate(&mut OsRng);
+    let mut legacy_bytes = [0u8; 32];
+    rand::RngCore::fill_bytes(&mut OsRng, &mut legacy_bytes);
+    let legacy_key = Ed25519SigningKey::from_bytes(&legacy_bytes);
     let legacy_seed: [u8; 32] = legacy_key.to_bytes();
     let legacy_vk = legacy_key.verifying_key();
     println!("legacy Ed25519 verifying key: {} bytes", legacy_vk.to_bytes().len());
