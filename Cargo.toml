@@ -162,6 +162,10 @@ name = "jose_composite"
 required-features = ["jose-composite"]
 
 [[test]]
+name = "jose_interop"
+required-features = ["jose-composite"]
+
+[[test]]
 name = "fn_dsa_tests"
 required-features = ["fndsa"]
 
