@@ -1,5 +1,13 @@
 # pqc-sig Release Notes
 
+## v0.5.3 (Unreleased)
+
+**The 0.5.3-rc.1 code as a final release, with nothing changed but the version.** Crates
+that require `pqc-sig = "0.5"` can now use `jose-composite`, since Cargo never resolves a
+plain `0.5` requirement to a release candidate. `ML-DSA-65-ES256` still follows
+`draft-ietf-jose-pq-composite-sigs-07`, and that draft may still change. See the rc.1 notes
+below and `CHANGELOG.md`.
+
 ## v0.5.3-rc.1 (2026-11-30)
 
 **A release candidate that adds API and changes nothing existing.** The new `jose-composite`

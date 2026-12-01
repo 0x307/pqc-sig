@@ -57,6 +57,13 @@ brings in 0.4.3. Taken from `git diff v0.4.0 v0.4.3`:
 
 ## [Unreleased]
 
+## [0.5.3] - Unreleased
+
+The same code as 0.5.3-rc.1. Only the version changed. It's published as a final release so
+crates that require `pqc-sig = "0.5"` (aethel-core among them) can resolve `jose-composite`:
+Cargo never picks a prerelease for a plain `0.5` requirement. The JOSE composite still
+follows `draft-ietf-jose-pq-composite-sigs-07`, which may change.
+
 ## [0.5.3-rc.1] - 2026-11-30
 
 ### Security
