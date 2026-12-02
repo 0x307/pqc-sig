@@ -1,6 +1,6 @@
 # pqc-sig Release Notes
 
-## v0.5.3 (Unreleased)
+## v0.5.3 (2026-12-02)
 
 **The 0.5.3-rc.1 code as a final release, with nothing changed but the version.** Crates
 that require `pqc-sig = "0.5"` can now use `jose-composite`, since Cargo never resolves a

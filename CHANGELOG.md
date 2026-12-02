@@ -57,7 +57,7 @@ brings in 0.4.3. Taken from `git diff v0.4.0 v0.4.3`:
 
 ## [Unreleased]
 
-## [0.5.3] - Unreleased
+## [0.5.3] - 2026-12-02
 
 The same code as 0.5.3-rc.1. Only the version changed. It's published as a final release so
 crates that require `pqc-sig = "0.5"` (aethel-core among them) can resolve `jose-composite`:
