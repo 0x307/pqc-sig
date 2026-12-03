@@ -11,6 +11,7 @@ homepage = "https://0x307.com/crates"
 documentation = "https://docs.rs/pqc-sig"
 keywords    = ["post-quantum", "signatures", "ml-dsa", "slh-dsa", "wasm"]
 categories  = ["cryptography", "wasm", "no-std"]
+exclude     = ["fuzz/"]
 
 # This crate is a pure library (rlib-only) — it is NEVER the final linked artifact, and
 # so never defines #[global_allocator]/#[panic_handler] itself (only the final binary
