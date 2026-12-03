@@ -38,7 +38,7 @@ jobs:
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - name: Checkout (fresh clone)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Rust stable toolchain (wasm32 target)
         uses: dtolnay/rust-toolchain@stable
@@ -79,7 +79,7 @@ jobs:
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - name: Checkout (fresh clone)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Rust stable toolchain (wasm32 target)
         uses: dtolnay/rust-toolchain@stable
@@ -92,7 +92,7 @@ jobs:
           tool: wasm-pack
 
       - name: Install Node.js 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "20"
 
@@ -121,7 +121,7 @@ jobs:
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - name: Checkout (fresh clone)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Rust stable toolchain (clippy component)
         uses: dtolnay/rust-toolchain@stable
