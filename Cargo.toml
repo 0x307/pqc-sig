@@ -1,6 +1,6 @@
 [package]
 name        = "pqc-sig"
-version     = "0.5.3"
+version     = "0.6.0"
 edition     = "2021"
 rust-version = "1.87"
 authors     = ["Kenneth Harper"]
@@ -94,6 +94,10 @@ ml-dsa = ["dep:ml-dsa", "dep:ctutils"]
 # slh-dsa: the twelve SLH-DSA parameter sets (FIPS 205).
 slh-dsa = ["dep:slh-dsa", "dep:pkcs8", "dep:der", "dep:spki", "dep:ctutils"]
 
+# prehash: explicit HashML-DSA (FIPS 204 §5.4) / HashSLH-DSA (FIPS 205 §10.2.2) / FN-DSA pre-hash profile.
+# Kept behind an opt-in feature so production profiles default exclusively to pure-mode signing.
+prehash = []
+
 # std: enables std-dependent trait impls
 std = [
     "serde/std",
@@ -132,11 +136,11 @@ required-features = ["ml-dsa"]
 
 [[example]]
 name = "gen_kat_vectors"
-required-features = ["ml-dsa", "slh-dsa"]
+required-features = ["ml-dsa", "slh-dsa", "prehash"]
 
 [[example]]
 name = "prehash_large_payload"
-required-features = ["ml-dsa"]
+required-features = ["ml-dsa", "prehash"]
 
 [[test]]
 name = "ml_dsa_tests"
@@ -148,11 +152,15 @@ required-features = ["slh-dsa"]
 
 [[test]]
 name = "kat_tests"
-required-features = ["ml-dsa", "slh-dsa"]
+required-features = ["ml-dsa", "slh-dsa", "prehash"]
 
 [[test]]
 name = "acvp_ml_dsa_65"
-required-features = ["ml-dsa"]
+required-features = ["ml-dsa", "prehash"]
+
+[[test]]
+name = "role_dual_and_redaction_gate"
+required-features = ["ml-dsa", "slh-dsa"]
 
 [[test]]
 name = "jose_jwk"

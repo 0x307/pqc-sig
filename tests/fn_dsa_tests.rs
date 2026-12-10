@@ -5,10 +5,12 @@
 #[cfg(feature = "fndsa")]
 mod fndsa_tests {
     use pqc_sig::fips206::{FnDsa512Keypair, FnDsa1024Keypair};
+    #[cfg(feature = "prehash")]
     use pqc_sig::prehash::PreHash;
     use pqc_sig::types::SigAlgorithm;
     use pqc_sig::SigError;
     use rand::rngs::OsRng;
+    #[cfg(feature = "prehash")]
     use sha2::{Digest, Sha256, Sha512};
 
     // ── FN-DSA-512 ────────────────────────────────────────────────────────────
@@ -219,6 +221,10 @@ mod fndsa_tests {
 
     // ── Pre-hash signing: sign_prehash / verify_prehash (S-4) ─────────────────
 
+    #[cfg(feature = "prehash")]
+    mod prehash_tests {
+        use super::*;
+
     #[test]
     fn fn_dsa_512_prehash_roundtrip() {
         let keypair = FnDsa512Keypair::generate(&mut OsRng).expect("keygen failed");
@@ -332,6 +338,7 @@ mod fndsa_tests {
         assert!(FnDsa512Keypair::verify(&pk, &digest, &prehash_sig).is_err());
         assert!(FnDsa512Keypair::verify_ctx(&pk, ctx, &digest, &prehash_sig).is_err());
         assert!(FnDsa512Keypair::verify_ctx(&pk, &[], &digest, &prehash_sig).is_err());
+    }
     }
 }
 

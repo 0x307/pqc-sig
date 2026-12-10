@@ -24,6 +24,7 @@
 //! ## Quick Start
 //!
 //! ```rust,no_run
+//! # #[cfg(feature = "ml-dsa")] {
 //! use pqc_sig::fips204::MlDsa65Keypair;
 //! use rand::rngs::OsRng;
 //!
@@ -37,6 +38,7 @@
 //!
 //! // Verify the signature
 //! MlDsa65Keypair::verify(&pk, message, &signature).unwrap();
+//! # }
 //! ```
 //!
 //! ## Domain separation
@@ -48,6 +50,7 @@
 //! signature produced for one purpose cannot be replayed as valid for another:
 //!
 //! ```rust,no_run
+//! # #[cfg(feature = "ml-dsa")] {
 //! use pqc_sig::fips204::MlDsa65Keypair;
 //! use rand::rngs::OsRng;
 //!
@@ -60,6 +63,7 @@
 //!
 //! // A signature made under one context MUST NOT verify under another.
 //! assert!(MlDsa65Keypair::verify_ctx(&pk, b"8gentz-fabric-v1", msg, &sig).is_err());
+//! # }
 //! ```
 //!
 //! An empty context (`&[]`) is byte-identical to the plain, non-`ctx` API: `sign_ctx(&[],
@@ -68,15 +72,17 @@
 //! (and vice versa). See [`MAX_CONTEXT_LEN`] for the 255-byte limit shared by all three
 //! FIPS standards, and `examples/domain_separation.rs` for a runnable walkthrough.
 //!
-//! ## Pre-hash signing (large payloads)
+//! ## Pre-hash signing (large payloads, opt-in `prehash` feature)
 //!
-//! Every algorithm family also exposes a `sign_prehash`/`sign_prehash_deterministic`/
-//! `verify_prehash` trio for signing very large payloads (multi-MB WASM modules, log
-//! bundles, ...) without holding the whole message in memory twice. The **caller**
-//! hashes the payload once with an approved [`prehash::PreHash`] function — this crate
-//! never hashes on the caller's behalf — and passes the resulting digest:
+//! Behind the explicit `prehash` feature, every algorithm family also exposes a
+//! `sign_prehash`/`sign_prehash_deterministic`/`verify_prehash` trio for signing very
+//! large payloads (multi-MB WASM modules, log bundles, ...) without holding the whole
+//! message in memory twice. The **caller** hashes the payload once with an approved
+//! `prehash::PreHash` function — this crate never hashes on the caller's behalf — and
+//! passes the resulting digest:
 //!
 //! ```rust,no_run
+//! # #[cfg(feature = "prehash")] {
 //! use pqc_sig::fips204::MlDsa65Keypair;
 //! use pqc_sig::prehash::PreHash;
 //! use rand::rngs::OsRng;
@@ -92,6 +98,7 @@
 //!     .unwrap();
 //! MlDsa65Keypair::verify_prehash(&pk, b"8gentz-module-v1", PreHash::Sha512, &digest, &sig)
 //!     .unwrap();
+//! # }
 //! ```
 //!
 //! For **ML-DSA** and **SLH-DSA**, this is the literal FIPS `HashML-DSA`/`HashSLH-DSA`
@@ -109,7 +116,7 @@
 //! 128 bits for ML-DSA-44/SLH-DSA-128\*/FN-DSA-512, 192 bits for ML-DSA-65/
 //! SLH-DSA-192\*, 256 bits for ML-DSA-87/SLH-DSA-256\*/FN-DSA-1024. Violating this
 //! returns [`SigError::PreHashTooWeak`]; a digest of the wrong length for the chosen
-//! [`prehash::PreHash`] returns [`SigError::InvalidDigestLength`]. A pre-hash signature
+//! `PreHash` returns [`SigError::InvalidDigestLength`]. A pre-hash signature
 //! does **not** verify via `verify`/`verify_ctx` (and vice versa) — the leading `0x01`
 //! domain byte structurally separates the two modes. See `examples/prehash_large_payload.rs`
 //! for a runnable walkthrough with a multi-MB payload.
@@ -172,9 +179,16 @@ pub mod types;
 #[cfg_attr(not(any(feature = "ml-dsa", feature = "slh-dsa", feature = "fndsa")), allow(dead_code))]
 mod ctx;
 
+/// Role-specific domain-bound signing contexts (`SigningContext`, `SignerRole`).
+pub mod role;
+
+/// Pure post-quantum dual-algorithm signatures (`ML-DSA` + `SLH-DSA`).
+pub mod dual;
+
 /// Pre-hash signing support (`HashML-DSA`/`HashSLH-DSA`/FN-DSA pre-hashed mode) shared
 /// by `sign_prehash`/`sign_prehash_deterministic`/`verify_prehash` across all algorithm
-/// families. See the crate-level "Pre-hash signing" docs above.
+/// families. Requires the opt-in `prehash` feature.
+#[cfg(feature = "prehash")]
 pub mod prehash;
 
 /// ML-DSA (NIST FIPS 204) — pure Rust, WASM-native. Requires the `ml-dsa` feature (default).
@@ -202,6 +216,11 @@ pub mod jose;
 pub use error::{SigError, SigResult};
 pub use types::{SigAlgorithm, SigPublicKey, SigSecretKey, Signature, SignedMessage};
 pub use ctx::MAX_CONTEXT_LEN;
+pub use role::{SignerRole, SigningContext};
+pub use dual::{DualPolicy, DualPublicKey, DualSignature};
+#[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
+pub use dual::DualSigner;
+#[cfg(feature = "prehash")]
 pub use prehash::PreHash;
 
 // FIPS 204 — ML-DSA (feature-gated, default)

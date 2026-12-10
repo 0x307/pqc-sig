@@ -10,10 +10,12 @@ use pqc_sig::fips205::{
     SlhDsaShake128sKeypair, SlhDsaShake128fKeypair,
     SlhDsaShake256sKeypair,
 };
+#[cfg(feature = "prehash")]
 use pqc_sig::prehash::PreHash;
 use pqc_sig::types::SigAlgorithm;
 use pqc_sig::SigError;
 use rand::rngs::OsRng;
+#[cfg(feature = "prehash")]
 use sha2::{Digest, Sha256, Sha384, Sha512};
 
 // ── SHA2 variants ─────────────────────────────────────────────────────────────
@@ -286,6 +288,10 @@ fn slh_dsa_sha2_128s_sign_ctx_deterministic_is_deterministic() {
 // Covers all six SHA2 parameter sets plus one SHAKE parameter set, per the S-4 test
 // plan. SHAKE coverage is intentionally limited (slow signatures).
 
+#[cfg(feature = "prehash")]
+mod prehash_tests {
+    use super::*;
+
 macro_rules! slh_dsa_prehash_roundtrip_test {
     ($name:ident, $keypair:ty, $hash:expr, $digest:expr) => {
         #[test]
@@ -452,4 +458,5 @@ fn slh_dsa_sha2_128s_prehash_domain_byte_differs_from_pure_ctx_signing() {
     let err = SlhDsaSha2_128sKeypair::verify_prehash(&pk, ctx, PreHash::Sha256, &digest, &pure_sig)
         .expect_err("a pure-mode (0x00) signature must not verify as HashSLH-DSA (0x01)");
     assert_eq!(err, SigError::VerificationFailed);
+}
 }
