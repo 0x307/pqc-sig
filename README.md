@@ -155,6 +155,7 @@ see no change, and every encoding is byte-identical to 0.4.2
 Every algorithm family (ML-DSA, SLH-DSA, and — behind `fndsa` — FN-DSA) now exposes a
 `sign_ctx`/`verify_ctx` trio (FIPS 204/205/206 context strings) and a
 `sign_prehash`/`verify_prehash` trio (`HashML-DSA`/`HashSLH-DSA` for large payloads),
+(the prehash trio needs the `prehash` feature, off by default since 0.6.0),
 plus the `hybrid` feature can now bridge an *existing* Ed25519 identity. See
 [`docs/SAGP_NOTES.md`](docs/SAGP_NOTES.md) for the SAGP-specific policy this maps onto.
 
