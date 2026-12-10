@@ -338,7 +338,7 @@ list, and not papered over with `continue-on-error`.
 
 ```toml
 [dependencies]
-pqc-sig = "0.5"
+pqc-sig = "0.6"
 ```
 
 ```rust,no_run
@@ -428,7 +428,7 @@ by an implementation of the draft doesn't verify here. Use it between systems th
 `pqc-sig`.
 
 ```toml
-pqc-sig = { version = "0.5", features = ["hybrid"] }
+pqc-sig = { version = "0.6", features = ["hybrid"] }
 ```
 
 ```rust,ignore
@@ -498,7 +498,7 @@ For code that carries keys and signatures but never signs or verifies (a DID too
 resolver, an SDK whose signing happens elsewhere), turn the algorithms off:
 
 ```toml
-pqc-sig = { version = "0.5", default-features = false, features = ["std"] }
+pqc-sig = { version = "0.6", default-features = false, features = ["std"] }
 ```
 
 You get `SigAlgorithm`, `SigPublicKey`, `Signature`, `SignedMessage`, multicodec codes,
@@ -512,7 +512,7 @@ This crate is `no_std`-compatible with `alloc`. Disable the `std` feature and ke
 algorithms you use:
 
 ```toml
-pqc-sig = { version = "0.5", default-features = false, features = ["ml-dsa", "slh-dsa"] }
+pqc-sig = { version = "0.6", default-features = false, features = ["ml-dsa", "slh-dsa"] }
 ```
 
 ## JOSE: JWK, ML-DSA-65 and the `ML-DSA-65-ES256` composite
@@ -533,7 +533,7 @@ The `jose-composite` feature (implies `ml-dsa`) adds `pqc_sig::jose`:
   Table 6 and RFC 10073, which its Table 4 agrees with.
 
 ```toml
-pqc-sig = { version = "0.5", features = ["jose-composite"] }
+pqc-sig = { version = "0.6", features = ["jose-composite"] }
 ```
 
 **ECDSA signatures are malleable.** If the ECDSA half `(r, s)` verifies, so does
