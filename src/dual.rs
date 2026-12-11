@@ -13,15 +13,19 @@
 //! under the exact same domain-separated [`SigningContext`].
 
 extern crate alloc;
-use alloc::{format, string::{String, ToString}, vec::Vec};
+use alloc::{
+    format,
+    string::{String, ToString},
+    vec::Vec,
+};
 
 use serde::{Deserialize, Serialize};
+#[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::error::{SigError, SigResult};
-use crate::types::{SigAlgorithm, SigPublicKey, Signature};
+use crate::types::{SigAlgorithm, SigPublicKey, SigSecretKey, Signature};
 
-#[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
-use rand_core::{CryptoRng, RngCore};
 #[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
 use crate::ctx::check_ctx;
 #[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
@@ -34,6 +38,8 @@ use crate::fips205::{
 };
 #[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
 use crate::role::{verify_any_ctx, SigningContext};
+#[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
+use rand_core::{CryptoRng, RngCore};
 
 /// Binary framing magic for [`DualPublicKey::to_bytes`] (`"DPK1"`).
 pub const DUAL_PUBLIC_KEY_MAGIC: &[u8; 4] = b"DPK1";
@@ -59,7 +65,11 @@ pub enum DualPolicy {
 impl DualPolicy {
     /// Validate that `(lattice, hash_based)` satisfies disjoint family, security-floor, and
     /// hash-profile constraints.
-    pub fn validate_algorithms(self, lattice: SigAlgorithm, hash_based: SigAlgorithm) -> SigResult<()> {
+    pub fn validate_algorithms(
+        self,
+        lattice: SigAlgorithm,
+        hash_based: SigAlgorithm,
+    ) -> SigResult<()> {
         if !lattice.is_lattice() {
             return Err(SigError::DualPolicyViolation(format!(
                 "primary half must be FIPS 204 ML-DSA, got {}",
@@ -121,8 +131,15 @@ pub struct DualPublicKey {
 
 impl DualPublicKey {
     /// Construct and validate a [`DualPublicKey`] under `policy`.
-    pub fn new(lattice: SigPublicKey, hash_based: SigPublicKey, policy: DualPolicy) -> SigResult<Self> {
-        let pk = Self { lattice, hash_based };
+    pub fn new(
+        lattice: SigPublicKey,
+        hash_based: SigPublicKey,
+        policy: DualPolicy,
+    ) -> SigResult<Self> {
+        let pk = Self {
+            lattice,
+            hash_based,
+        };
         pk.validate(policy)?;
         Ok(pk)
     }
@@ -152,7 +169,8 @@ impl DualPublicKey {
     /// Serialize to canonical binary wire bytes:
     /// `b"DPK1" || u8(lat_alg) || u16_be(lat_len) || lat_bytes || u8(hash_alg) || u16_be(hash_len) || hash_bytes`.
     pub fn to_bytes(&self) -> Vec<u8> {
-        let mut out = Vec::with_capacity(10 + self.lattice.bytes.len() + self.hash_based.bytes.len());
+        let mut out =
+            Vec::with_capacity(10 + self.lattice.bytes.len() + self.hash_based.bytes.len());
         out.extend_from_slice(DUAL_PUBLIC_KEY_MAGIC);
         out.push(self.lattice.algorithm.to_wire_id());
         out.extend_from_slice(&(self.lattice.bytes.len() as u16).to_be_bytes());
@@ -166,19 +184,25 @@ impl DualPublicKey {
     /// Decode from canonical binary wire bytes and validate against `policy`.
     pub fn from_bytes(bytes: &[u8], policy: DualPolicy) -> SigResult<Self> {
         if bytes.len() < 10 || &bytes[..4] != DUAL_PUBLIC_KEY_MAGIC {
-            return Err(SigError::InvalidPublicKey("malformed DualPublicKey magic or header".into()));
+            return Err(SigError::InvalidPublicKey(
+                "malformed DualPublicKey magic or header".into(),
+            ));
         }
         let lat_alg = SigAlgorithm::from_wire_id(bytes[4])?;
         let lat_len = u16::from_be_bytes([bytes[5], bytes[6]]) as usize;
         if bytes.len() < 7 + lat_len + 3 {
-            return Err(SigError::InvalidPublicKey("truncated DualPublicKey lattice key".into()));
+            return Err(SigError::InvalidPublicKey(
+                "truncated DualPublicKey lattice key".into(),
+            ));
         }
         let lat_bytes = bytes[7..7 + lat_len].to_vec();
         let offset = 7 + lat_len;
         let hash_alg = SigAlgorithm::from_wire_id(bytes[offset])?;
         let hash_len = u16::from_be_bytes([bytes[offset + 1], bytes[offset + 2]]) as usize;
         if bytes.len() != offset + 3 + hash_len {
-            return Err(SigError::InvalidPublicKey("DualPublicKey length mismatch".into()));
+            return Err(SigError::InvalidPublicKey(
+                "DualPublicKey length mismatch".into(),
+            ));
         }
         let hash_bytes = bytes[offset + 3..].to_vec();
         Self::new(
@@ -240,8 +264,13 @@ impl DualPublicKey {
 
         verify_any_ctx(&self.lattice, ctx, canonical_message, &signature.lattice)
             .map_err(|_| SigError::DualLatticeFailed)?;
-        verify_any_ctx(&self.hash_based, ctx, canonical_message, &signature.hash_based)
-            .map_err(|_| SigError::DualHashBasedFailed)?;
+        verify_any_ctx(
+            &self.hash_based,
+            ctx,
+            canonical_message,
+            &signature.hash_based,
+        )
+        .map_err(|_| SigError::DualHashBasedFailed)?;
         Ok(())
     }
 }
@@ -259,7 +288,8 @@ impl DualSignature {
     /// Serialize to canonical binary wire bytes:
     /// `b"DSG1" || u8(lat_alg) || u32_be(lat_len) || lat_bytes || u8(hash_alg) || u32_be(hash_len) || hash_bytes`.
     pub fn to_bytes(&self) -> Vec<u8> {
-        let mut out = Vec::with_capacity(14 + self.lattice.bytes.len() + self.hash_based.bytes.len());
+        let mut out =
+            Vec::with_capacity(14 + self.lattice.bytes.len() + self.hash_based.bytes.len());
         out.extend_from_slice(DUAL_SIGNATURE_MAGIC);
         out.push(self.lattice.algorithm.to_wire_id());
         out.extend_from_slice(&(self.lattice.bytes.len() as u32).to_be_bytes());
@@ -273,12 +303,16 @@ impl DualSignature {
     /// Decode from canonical binary wire bytes.
     pub fn from_bytes(bytes: &[u8]) -> SigResult<Self> {
         if bytes.len() < 14 || &bytes[..4] != DUAL_SIGNATURE_MAGIC {
-            return Err(SigError::InvalidSignature("malformed DualSignature magic or header".into()));
+            return Err(SigError::InvalidSignature(
+                "malformed DualSignature magic or header".into(),
+            ));
         }
         let lat_alg = SigAlgorithm::from_wire_id(bytes[4])?;
         let lat_len = u32::from_be_bytes([bytes[5], bytes[6], bytes[7], bytes[8]]) as usize;
         if lat_len != lat_alg.signature_size() || bytes.len() < 9 + lat_len + 5 {
-            return Err(SigError::InvalidSignature("invalid DualSignature lattice length".into()));
+            return Err(SigError::InvalidSignature(
+                "invalid DualSignature lattice length".into(),
+            ));
         }
         let lat_bytes = bytes[9..9 + lat_len].to_vec();
         let offset = 9 + lat_len;
@@ -290,7 +324,9 @@ impl DualSignature {
             bytes[offset + 4],
         ]) as usize;
         if hash_len != hash_alg.signature_size() || bytes.len() != offset + 5 + hash_len {
-            return Err(SigError::InvalidSignature("invalid DualSignature hash-based length".into()));
+            return Err(SigError::InvalidSignature(
+                "invalid DualSignature hash-based length".into(),
+            ));
         }
         let hash_bytes = bytes[offset + 5..].to_vec();
         Ok(Self {
@@ -324,6 +360,14 @@ impl LatticeHalf {
             LatticeHalf::MlDsa44(k) => k.public_key(),
             LatticeHalf::MlDsa65(k) => k.public_key(),
             LatticeHalf::MlDsa87(k) => k.public_key(),
+        }
+    }
+
+    fn secret_key(&self) -> SigSecretKey {
+        match self {
+            LatticeHalf::MlDsa44(k) => k.secret_key(),
+            LatticeHalf::MlDsa65(k) => k.secret_key(),
+            LatticeHalf::MlDsa87(k) => k.secret_key(),
         }
     }
 
@@ -367,7 +411,27 @@ impl HashBasedHalf {
         }
     }
 
-    fn sign_ctx<R: CryptoRng + RngCore>(&self, rng: &mut R, ctx: &[u8], msg: &[u8]) -> SigResult<Signature> {
+    fn secret_key(&self) -> SigSecretKey {
+        match self {
+            HashBasedHalf::Shake128s(k) => k.secret_key(),
+            HashBasedHalf::Shake128f(k) => k.secret_key(),
+            HashBasedHalf::Shake192s(k) => k.secret_key(),
+            HashBasedHalf::Shake192f(k) => k.secret_key(),
+            HashBasedHalf::Shake256s(k) => k.secret_key(),
+            HashBasedHalf::Shake256f(k) => k.secret_key(),
+            HashBasedHalf::Sha2_192s(k) => k.secret_key(),
+            HashBasedHalf::Sha2_192f(k) => k.secret_key(),
+            HashBasedHalf::Sha2_256s(k) => k.secret_key(),
+            HashBasedHalf::Sha2_256f(k) => k.secret_key(),
+        }
+    }
+
+    fn sign_ctx<R: CryptoRng + RngCore>(
+        &self,
+        rng: &mut R,
+        ctx: &[u8],
+        msg: &[u8],
+    ) -> SigResult<Signature> {
         match self {
             HashBasedHalf::Shake128s(k) => k.sign_ctx(rng, ctx, msg),
             HashBasedHalf::Shake128f(k) => k.sign_ctx(rng, ctx, msg),
@@ -395,6 +459,35 @@ impl HashBasedHalf {
             HashBasedHalf::Sha2_256s(k) => k.sign_ctx_deterministic(ctx, msg),
             HashBasedHalf::Sha2_256f(k) => k.sign_ctx_deterministic(ctx, msg),
         }
+    }
+}
+
+/// Zeroize-on-drop exportable secret bundle for persisting a [`DualSigner`] across restarts
+/// (must always be encrypted at rest by the caller, e.g. via `pqc-kem::pure_aead_wrap::seal_with_key_pure`).
+#[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
+#[derive(Clone, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
+pub struct DualSignerSecrets {
+    #[zeroize(skip)]
+    pub policy: DualPolicy,
+    #[zeroize(skip)]
+    pub lattice_algorithm: SigAlgorithm,
+    pub lattice_secret_bytes: Vec<u8>,
+    pub lattice_custody_domain: String,
+    #[zeroize(skip)]
+    pub hash_algorithm: SigAlgorithm,
+    pub hash_secret_bytes: Vec<u8>,
+    pub hash_custody_domain: String,
+}
+
+#[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
+impl core::fmt::Debug for DualSignerSecrets {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("DualSignerSecrets")
+            .field("policy", &self.policy)
+            .field("lattice_algorithm", &self.lattice_algorithm)
+            .field("hash_algorithm", &self.hash_algorithm)
+            .field("secrets", &"[REDACTED]")
+            .finish()
     }
 }
 
@@ -641,9 +734,15 @@ impl DualSigner {
         )?;
 
         let lattice = match lattice_alg {
-            SigAlgorithm::MlDsa44 => LatticeHalf::MlDsa44(MlDsa44Keypair::from_secret_key_bytes(lattice_seed)?),
-            SigAlgorithm::MlDsa65 => LatticeHalf::MlDsa65(MlDsa65Keypair::from_secret_key_bytes(lattice_seed)?),
-            SigAlgorithm::MlDsa87 => LatticeHalf::MlDsa87(MlDsa87Keypair::from_secret_key_bytes(lattice_seed)?),
+            SigAlgorithm::MlDsa44 => {
+                LatticeHalf::MlDsa44(MlDsa44Keypair::from_secret_key_bytes(lattice_seed)?)
+            }
+            SigAlgorithm::MlDsa65 => {
+                LatticeHalf::MlDsa65(MlDsa65Keypair::from_secret_key_bytes(lattice_seed)?)
+            }
+            SigAlgorithm::MlDsa87 => {
+                LatticeHalf::MlDsa87(MlDsa87Keypair::from_secret_key_bytes(lattice_seed)?)
+            }
             other => {
                 return Err(SigError::DualPolicyViolation(format!(
                     "unsupported lattice algorithm {}",
@@ -653,16 +752,36 @@ impl DualSigner {
         };
 
         let hash_based = match hash_alg {
-            SigAlgorithm::SlhDsaShake128s => HashBasedHalf::Shake128s(SlhDsaShake128sKeypair::from_secret_key_bytes(hash_secret_bytes)?),
-            SigAlgorithm::SlhDsaShake128f => HashBasedHalf::Shake128f(SlhDsaShake128fKeypair::from_secret_key_bytes(hash_secret_bytes)?),
-            SigAlgorithm::SlhDsaShake192s => HashBasedHalf::Shake192s(SlhDsaShake192sKeypair::from_secret_key_bytes(hash_secret_bytes)?),
-            SigAlgorithm::SlhDsaShake192f => HashBasedHalf::Shake192f(SlhDsaShake192fKeypair::from_secret_key_bytes(hash_secret_bytes)?),
-            SigAlgorithm::SlhDsaShake256s => HashBasedHalf::Shake256s(SlhDsaShake256sKeypair::from_secret_key_bytes(hash_secret_bytes)?),
-            SigAlgorithm::SlhDsaShake256f => HashBasedHalf::Shake256f(SlhDsaShake256fKeypair::from_secret_key_bytes(hash_secret_bytes)?),
-            SigAlgorithm::SlhDsaSha2_192s => HashBasedHalf::Sha2_192s(SlhDsaSha2_192sKeypair::from_secret_key_bytes(hash_secret_bytes)?),
-            SigAlgorithm::SlhDsaSha2_192f => HashBasedHalf::Sha2_192f(SlhDsaSha2_192fKeypair::from_secret_key_bytes(hash_secret_bytes)?),
-            SigAlgorithm::SlhDsaSha2_256s => HashBasedHalf::Sha2_256s(SlhDsaSha2_256sKeypair::from_secret_key_bytes(hash_secret_bytes)?),
-            SigAlgorithm::SlhDsaSha2_256f => HashBasedHalf::Sha2_256f(SlhDsaSha2_256fKeypair::from_secret_key_bytes(hash_secret_bytes)?),
+            SigAlgorithm::SlhDsaShake128s => HashBasedHalf::Shake128s(
+                SlhDsaShake128sKeypair::from_secret_key_bytes(hash_secret_bytes)?,
+            ),
+            SigAlgorithm::SlhDsaShake128f => HashBasedHalf::Shake128f(
+                SlhDsaShake128fKeypair::from_secret_key_bytes(hash_secret_bytes)?,
+            ),
+            SigAlgorithm::SlhDsaShake192s => HashBasedHalf::Shake192s(
+                SlhDsaShake192sKeypair::from_secret_key_bytes(hash_secret_bytes)?,
+            ),
+            SigAlgorithm::SlhDsaShake192f => HashBasedHalf::Shake192f(
+                SlhDsaShake192fKeypair::from_secret_key_bytes(hash_secret_bytes)?,
+            ),
+            SigAlgorithm::SlhDsaShake256s => HashBasedHalf::Shake256s(
+                SlhDsaShake256sKeypair::from_secret_key_bytes(hash_secret_bytes)?,
+            ),
+            SigAlgorithm::SlhDsaShake256f => HashBasedHalf::Shake256f(
+                SlhDsaShake256fKeypair::from_secret_key_bytes(hash_secret_bytes)?,
+            ),
+            SigAlgorithm::SlhDsaSha2_192s => HashBasedHalf::Sha2_192s(
+                SlhDsaSha2_192sKeypair::from_secret_key_bytes(hash_secret_bytes)?,
+            ),
+            SigAlgorithm::SlhDsaSha2_192f => HashBasedHalf::Sha2_192f(
+                SlhDsaSha2_192fKeypair::from_secret_key_bytes(hash_secret_bytes)?,
+            ),
+            SigAlgorithm::SlhDsaSha2_256s => HashBasedHalf::Sha2_256s(
+                SlhDsaSha2_256sKeypair::from_secret_key_bytes(hash_secret_bytes)?,
+            ),
+            SigAlgorithm::SlhDsaSha2_256f => HashBasedHalf::Sha2_256f(
+                SlhDsaSha2_256fKeypair::from_secret_key_bytes(hash_secret_bytes)?,
+            ),
             other => {
                 return Err(SigError::DualPolicyViolation(format!(
                     "unsupported dual SLH-DSA algorithm {}",
@@ -703,6 +822,36 @@ impl DualSigner {
         }
     }
 
+    /// Export both secret halves into a zeroize-on-drop [`DualSignerSecrets`] bundle for
+    /// encrypted-at-rest persistence without dropping down to raw algorithm modules.
+    pub fn export_secrets(&self) -> DualSignerSecrets {
+        let lat_sk = self.lattice.secret_key();
+        let hash_sk = self.hash_based.secret_key();
+        DualSignerSecrets {
+            policy: self.policy,
+            lattice_algorithm: lat_sk.algorithm,
+            lattice_secret_bytes: lat_sk.as_bytes().to_vec(),
+            lattice_custody_domain: self.lattice_custody_domain.clone(),
+            hash_algorithm: hash_sk.algorithm,
+            hash_secret_bytes: hash_sk.as_bytes().to_vec(),
+            hash_custody_domain: self.hash_custody_domain.clone(),
+        }
+    }
+
+    /// Restore a [`DualSigner`] from a [`DualSignerSecrets`] bundle, enforcing policy, disjoint
+    /// custody domains, and non-overlapping secret entropy fail-closed.
+    pub fn from_secrets(secrets: &DualSignerSecrets) -> SigResult<Self> {
+        Self::from_seeds_checked(
+            secrets.policy,
+            secrets.lattice_algorithm,
+            &secrets.lattice_secret_bytes,
+            &secrets.lattice_custody_domain,
+            secrets.hash_algorithm,
+            &secrets.hash_secret_bytes,
+            &secrets.hash_custody_domain,
+        )
+    }
+
     /// Sign the **exact same `canonical_message` bytes** under `context` with both keys
     /// (randomized on the SLH-DSA half).
     pub fn sign_for_role<R: CryptoRng + RngCore>(
@@ -739,9 +888,14 @@ impl DualSigner {
             ));
         }
         check_ctx(ctx)?;
-        let lattice = self.lattice.sign_ctx_deterministic(ctx, canonical_message)?;
+        let lattice = self
+            .lattice
+            .sign_ctx_deterministic(ctx, canonical_message)?;
         let hash_based = self.hash_based.sign_ctx(rng, ctx, canonical_message)?;
-        Ok(DualSignature { lattice, hash_based })
+        Ok(DualSignature {
+            lattice,
+            hash_based,
+        })
     }
 
     /// Low-level deterministic context-bound dual signing. Refuses empty `ctx`.
@@ -756,8 +910,15 @@ impl DualSigner {
             ));
         }
         check_ctx(ctx)?;
-        let lattice = self.lattice.sign_ctx_deterministic(ctx, canonical_message)?;
-        let hash_based = self.hash_based.sign_ctx_deterministic(ctx, canonical_message)?;
-        Ok(DualSignature { lattice, hash_based })
+        let lattice = self
+            .lattice
+            .sign_ctx_deterministic(ctx, canonical_message)?;
+        let hash_based = self
+            .hash_based
+            .sign_ctx_deterministic(ctx, canonical_message)?;
+        Ok(DualSignature {
+            lattice,
+            hash_based,
+        })
     }
 }
