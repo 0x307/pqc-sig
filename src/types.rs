@@ -235,6 +235,131 @@ impl SigAlgorithm {
     pub fn is_private_use_multicodec(&self) -> bool {
         matches!(self, SigAlgorithm::FnDsa512 | SigAlgorithm::FnDsa1024)
     }
+
+    /// Returns `true` if this algorithm is a NIST FIPS 204 Module-Lattice scheme (`ML-DSA-*`).
+    pub const fn is_lattice(&self) -> bool {
+        matches!(
+            self,
+            SigAlgorithm::MlDsa44 | SigAlgorithm::MlDsa65 | SigAlgorithm::MlDsa87
+        )
+    }
+
+    /// Returns `true` if this algorithm is a NIST FIPS 205 stateless hash-based scheme (`SLH-DSA-*`).
+    pub const fn is_hash_based(&self) -> bool {
+        matches!(
+            self,
+            SigAlgorithm::SlhDsaSha2_128s
+                | SigAlgorithm::SlhDsaSha2_128f
+                | SigAlgorithm::SlhDsaSha2_192s
+                | SigAlgorithm::SlhDsaSha2_192f
+                | SigAlgorithm::SlhDsaSha2_256s
+                | SigAlgorithm::SlhDsaSha2_256f
+                | SigAlgorithm::SlhDsaShake128s
+                | SigAlgorithm::SlhDsaShake128f
+                | SigAlgorithm::SlhDsaShake192s
+                | SigAlgorithm::SlhDsaShake192f
+                | SigAlgorithm::SlhDsaShake256s
+                | SigAlgorithm::SlhDsaShake256f
+        )
+    }
+
+    /// Returns `true` if this algorithm is a pure Keccak/SHAKE FIPS 205 variant (`SLH-DSA-SHAKE-*`).
+    pub const fn is_slh_shake(&self) -> bool {
+        matches!(
+            self,
+            SigAlgorithm::SlhDsaShake128s
+                | SigAlgorithm::SlhDsaShake128f
+                | SigAlgorithm::SlhDsaShake192s
+                | SigAlgorithm::SlhDsaShake192f
+                | SigAlgorithm::SlhDsaShake256s
+                | SigAlgorithm::SlhDsaShake256f
+        )
+    }
+
+    /// Returns `true` if this algorithm is a SHA-2 FIPS 205 variant (`SLH-DSA-SHA2-*`).
+    pub const fn is_slh_sha2(&self) -> bool {
+        matches!(
+            self,
+            SigAlgorithm::SlhDsaSha2_128s
+                | SigAlgorithm::SlhDsaSha2_128f
+                | SigAlgorithm::SlhDsaSha2_192s
+                | SigAlgorithm::SlhDsaSha2_192f
+                | SigAlgorithm::SlhDsaSha2_256s
+                | SigAlgorithm::SlhDsaSha2_256f
+        )
+    }
+
+    /// Returns the security strength floor in bits (128, 192, or 256).
+    pub const fn security_strength_bits(&self) -> u32 {
+        match self {
+            SigAlgorithm::MlDsa44
+            | SigAlgorithm::SlhDsaSha2_128s
+            | SigAlgorithm::SlhDsaSha2_128f
+            | SigAlgorithm::SlhDsaShake128s
+            | SigAlgorithm::SlhDsaShake128f
+            | SigAlgorithm::FnDsa512 => 128,
+            SigAlgorithm::MlDsa65
+            | SigAlgorithm::SlhDsaSha2_192s
+            | SigAlgorithm::SlhDsaSha2_192f
+            | SigAlgorithm::SlhDsaShake192s
+            | SigAlgorithm::SlhDsaShake192f => 192,
+            SigAlgorithm::MlDsa87
+            | SigAlgorithm::SlhDsaSha2_256s
+            | SigAlgorithm::SlhDsaSha2_256f
+            | SigAlgorithm::SlhDsaShake256s
+            | SigAlgorithm::SlhDsaShake256f
+            | SigAlgorithm::FnDsa1024 => 256,
+        }
+    }
+
+    /// Compact 1-byte canonical wire identifier for binary framing.
+    pub const fn to_wire_id(&self) -> u8 {
+        match self {
+            SigAlgorithm::MlDsa44 => 0x01,
+            SigAlgorithm::MlDsa65 => 0x02,
+            SigAlgorithm::MlDsa87 => 0x03,
+            SigAlgorithm::SlhDsaSha2_128s => 0x10,
+            SigAlgorithm::SlhDsaSha2_128f => 0x11,
+            SigAlgorithm::SlhDsaSha2_192s => 0x12,
+            SigAlgorithm::SlhDsaSha2_192f => 0x13,
+            SigAlgorithm::SlhDsaSha2_256s => 0x14,
+            SigAlgorithm::SlhDsaSha2_256f => 0x15,
+            SigAlgorithm::SlhDsaShake128s => 0x20,
+            SigAlgorithm::SlhDsaShake128f => 0x21,
+            SigAlgorithm::SlhDsaShake192s => 0x22,
+            SigAlgorithm::SlhDsaShake192f => 0x23,
+            SigAlgorithm::SlhDsaShake256s => 0x24,
+            SigAlgorithm::SlhDsaShake256f => 0x25,
+            SigAlgorithm::FnDsa512 => 0x30,
+            SigAlgorithm::FnDsa1024 => 0x31,
+        }
+    }
+
+    /// Decode a 1-byte canonical wire identifier produced by [`Self::to_wire_id`].
+    pub fn from_wire_id(id: u8) -> SigResult<Self> {
+        match id {
+            0x01 => Ok(SigAlgorithm::MlDsa44),
+            0x02 => Ok(SigAlgorithm::MlDsa65),
+            0x03 => Ok(SigAlgorithm::MlDsa87),
+            0x10 => Ok(SigAlgorithm::SlhDsaSha2_128s),
+            0x11 => Ok(SigAlgorithm::SlhDsaSha2_128f),
+            0x12 => Ok(SigAlgorithm::SlhDsaSha2_192s),
+            0x13 => Ok(SigAlgorithm::SlhDsaSha2_192f),
+            0x14 => Ok(SigAlgorithm::SlhDsaSha2_256s),
+            0x15 => Ok(SigAlgorithm::SlhDsaSha2_256f),
+            0x20 => Ok(SigAlgorithm::SlhDsaShake128s),
+            0x21 => Ok(SigAlgorithm::SlhDsaShake128f),
+            0x22 => Ok(SigAlgorithm::SlhDsaShake192s),
+            0x23 => Ok(SigAlgorithm::SlhDsaShake192f),
+            0x24 => Ok(SigAlgorithm::SlhDsaShake256s),
+            0x25 => Ok(SigAlgorithm::SlhDsaShake256f),
+            0x30 => Ok(SigAlgorithm::FnDsa512),
+            0x31 => Ok(SigAlgorithm::FnDsa1024),
+            other => Err(SigError::Serialization(format!(
+                "unknown SigAlgorithm wire id 0x{other:02x}"
+            ))),
+        }
+    }
 }
 
 /// Base of the **provisional, `0x307`-reserved private-use multicodec range** used for
@@ -340,7 +465,7 @@ impl core::fmt::Display for SigAlgorithm {
 /// A post-quantum public key with its algorithm tag.
 ///
 /// Public keys are safe to distribute and do not require zeroization.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SigPublicKey {
     /// The algorithm this key belongs to.
     pub algorithm: SigAlgorithm,
@@ -480,6 +605,11 @@ impl SigSecretKey {
         &self.bytes
     }
 
+    /// Consume the secret key and transfer its bytes into a zeroizing buffer without extra copies.
+    pub fn into_zeroizing_bytes(mut self) -> zeroize::Zeroizing<Vec<u8>> {
+        zeroize::Zeroizing::new(core::mem::take(&mut self.bytes))
+    }
+
     /// Encode the secret key bytes as base64url (no padding).
     pub fn to_base64url(&self) -> String {
         Base64Url::encode_string(&self.bytes)
@@ -496,7 +626,7 @@ impl SigSecretKey {
 // ── Signature ─────────────────────────────────────────────────────────────────
 
 /// A post-quantum signature with its algorithm tag.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Signature {
     /// The algorithm used to produce this signature.
     pub algorithm: SigAlgorithm,

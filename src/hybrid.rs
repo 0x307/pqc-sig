@@ -202,6 +202,12 @@ pub struct HybridSigner {
     ml_dsa_key: MlDsa65Keypair,
 }
 
+impl core::fmt::Debug for HybridSigner {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("HybridSigner([REDACTED])")
+    }
+}
+
 impl HybridSigner {
     /// Generate a new hybrid keypair (Ed25519 + ML-DSA-65) using the provided RNG.
     pub fn generate<R: CryptoRng + RngCore>(rng: &mut R) -> SigResult<Self> {

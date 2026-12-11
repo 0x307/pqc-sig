@@ -83,6 +83,23 @@ pub enum SigError {
     /// `MlDsa65Keypair`/`MlDsa87Keypair` (192/256-bit security strength).
     #[error("pre-hash {hash} ({strength}-bit collision strength) is too weak for {algorithm} (requires >= {required} bits)")]
     PreHashTooWeak { hash: &'static str, strength: u32, algorithm: &'static str, required: u32 },
+
+    /// Role-bound signing context is missing a mandatory field or contains invalid bytes.
+    #[error("invalid signing context: {0}")]
+    InvalidSigningContext(String),
+
+    /// Dual-signature policy check failed (e.g., non-disjoint mathematical families,
+    /// prohibited hash profile, weak parameter set, or shared key custody/seed).
+    #[error("dual-signature policy violation: {0}")]
+    DualPolicyViolation(String),
+
+    /// Dual-signature verification failed on the FIPS 204 lattice (ML-DSA) half.
+    #[error("dual-signature verification failed: FIPS 204 (ML-DSA) signature invalid")]
+    DualLatticeFailed,
+
+    /// Dual-signature verification failed on the FIPS 205 stateless hash-based (SLH-DSA) half.
+    #[error("dual-signature verification failed: FIPS 205 (SLH-DSA) signature invalid")]
+    DualHashBasedFailed,
 }
 
 impl SigError {

@@ -18,23 +18,36 @@ use fn_dsa::{
     SigningKey, SigningKey512,
     VerifyingKey, VerifyingKey512,
     DomainContext, DOMAIN_NONE, HASH_ID_RAW,
+};
+#[cfg(feature = "prehash")]
+use fn_dsa::{
     HASH_ID_SHA256, HASH_ID_SHA384, HASH_ID_SHA512,
     HASH_ID_SHA3_256, HASH_ID_SHA3_384, HASH_ID_SHA3_512,
     HASH_ID_SHAKE128, HASH_ID_SHAKE256,
 };
 use rand_core::{CryptoRng, RngCore};
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::ctx::check_ctx;
 use crate::error::{SigError, SigResult};
+#[cfg(feature = "prehash")]
 use crate::prehash::{check_prehash, PreHash};
+use crate::role::SigningContext;
 use crate::types::{SigAlgorithm, SigPublicKey, SigSecretKey, Signature};
 
 /// FN-DSA-512 / Falcon-512 keypair (NIST FIPS 206, Security Level 1).
 ///
 /// Requires the `fndsa` feature flag. Pure Rust, WASM-compatible.
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct FnDsa512Keypair {
     sign_key: Vec<u8>,
     vrfy_key: Vec<u8>,
+}
+
+impl core::fmt::Debug for FnDsa512Keypair {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("FnDsa512Keypair([REDACTED])")
+    }
 }
 
 impl FnDsa512Keypair {
@@ -139,19 +152,31 @@ impl FnDsa512Keypair {
         }
     }
 
+    /// Sign a message bound to a mandatory [`SigningContext`].
+    pub fn sign_for_role<R: CryptoRng + RngCore>(
+        &self,
+        rng: &mut R,
+        context: &SigningContext<'_>,
+        message: &[u8],
+    ) -> SigResult<Signature> {
+        let ctx_bytes = context.to_fips_context()?;
+        self.sign_ctx(rng, &ctx_bytes, message)
+    }
+
+    /// Verify a signature bound to a mandatory [`SigningContext`].
+    pub fn verify_for_role(
+        public_key: &SigPublicKey,
+        context: &SigningContext<'_>,
+        message: &[u8],
+        signature: &Signature,
+    ) -> SigResult<()> {
+        let ctx_bytes = context.to_fips_context()?;
+        Self::verify_ctx(public_key, &ctx_bytes, message, signature)
+    }
+
     /// Sign a pre-computed digest using `fn-dsa`'s native pre-hashed mode (FIPS 206
-    /// draft), randomized.
-    ///
-    /// `digest` is the output of hashing the actual message with `hash` — this crate
-    /// never hashes on the caller's behalf (see the crate-level "Pre-hash signing"
-    /// docs). Unlike ML-DSA/SLH-DSA, FN-DSA's pre-hash framing is performed entirely
-    /// by the upstream `fn-dsa` crate via its `HashIdentifier`/`DomainContext`
-    /// parameters — `digest` is passed straight through as `hv`.
-    /// `hash.collision_strength_bits()` must be at least [`Self::SECURITY_STRENGTH_BITS`]
-    /// or this returns [`SigError::PreHashTooWeak`]; `digest.len()` must equal
-    /// `hash.digest_len()` or this returns [`SigError::InvalidDigestLength`]. `ctx`
-    /// follows the same rules as [`Self::sign_ctx`]. FN-DSA has no deterministic
-    /// signing variant, so there is no `sign_prehash_deterministic`.
+    /// draft), randomized. Requires the `prehash` feature.
+    #[cfg(feature = "prehash")]
     pub fn sign_prehash<R: CryptoRng + RngCore>(
         &self,
         rng: &mut R,
@@ -170,10 +195,8 @@ impl FnDsa512Keypair {
         Ok(Signature::new(SigAlgorithm::FnDsa512, sig))
     }
 
-    /// Verify a signature made with [`Self::sign_prehash`].
-    ///
-    /// A pre-hash signature does **not** verify via [`Self::verify`]/[`Self::verify_ctx`]
-    /// (and vice versa) — `fn-dsa` frames pre-hashed and raw messages differently.
+    /// Verify a signature made with `sign_prehash`. Requires the `prehash` feature.
+    #[cfg(feature = "prehash")]
     pub fn verify_prehash(
         public_key: &SigPublicKey,
         ctx: &[u8],
@@ -216,6 +239,7 @@ impl FnDsa512Keypair {
 }
 
 /// Map a [`PreHash`] to the corresponding `fn-dsa` `HashIdentifier` constant.
+#[cfg(feature = "prehash")]
 fn fn_dsa_hash_id(hash: PreHash) -> &'static fn_dsa::HashIdentifier<'static> {
     match hash {
         PreHash::Sha256 => &HASH_ID_SHA256,

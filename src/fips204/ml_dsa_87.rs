@@ -9,14 +9,19 @@ extern crate alloc;
 use alloc::format;
 
 use ml_dsa::{
-    B32, KeyExport, KeyInit, Keypair, MlDsa87, Seed, SigningKey, VerifyingKey,
+    KeyExport, KeyInit, Keypair, MlDsa87, Seed, SigningKey, VerifyingKey,
     signature::{Signer, Verifier},
 };
+#[cfg(feature = "prehash")]
+use ml_dsa::B32;
 use rand_core::{CryptoRng, RngCore};
+use zeroize::{Zeroize, Zeroizing};
 
 use crate::ctx::check_ctx;
 use crate::error::{SigError, SigResult};
+#[cfg(feature = "prehash")]
 use crate::prehash::{check_prehash, frame_prehash, PreHash};
+use crate::role::SigningContext;
 use crate::types::{SigAlgorithm, SigPublicKey, SigSecretKey, Signature};
 
 /// ML-DSA-87 keypair (NIST FIPS 204, Security Level 5).
@@ -41,19 +46,23 @@ pub struct MlDsa87Keypair {
     signing_key: SigningKey<MlDsa87>,
 }
 
+impl core::fmt::Debug for MlDsa87Keypair {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("MlDsa87Keypair([REDACTED])")
+    }
+}
+
 impl MlDsa87Keypair {
     /// Security strength in bits (FIPS 204 §5.4 pre-hash collision-strength floor).
-    ///
-    /// [`Self::sign_prehash`]/[`Self::sign_prehash_deterministic`]/[`Self::verify_prehash`]
-    /// reject any [`PreHash`] whose [`PreHash::collision_strength_bits`] is below this.
     pub const SECURITY_STRENGTH_BITS: u32 = 256;
 
     /// Generate a new ML-DSA-87 keypair using the provided RNG.
     pub fn generate<R: CryptoRng + RngCore>(rng: &mut R) -> SigResult<Self> {
-        let mut seed_bytes = [0u8; 32];
-        rng.fill_bytes(&mut seed_bytes);
-        let seed: Seed = seed_bytes.into();
+        let mut seed_bytes = Zeroizing::new([0u8; 32]);
+        rng.fill_bytes(&mut *seed_bytes);
+        let mut seed: Seed = (*seed_bytes).into();
         let signing_key = SigningKey::<MlDsa87>::new(&seed);
+        seed.as_mut_slice().zeroize();
         Ok(Self { signing_key })
     }
 
@@ -183,6 +192,38 @@ impl MlDsa87Keypair {
         }
     }
 
+    /// Sign a message bound to a mandatory [`SigningContext`].
+    pub fn sign_for_role<R: CryptoRng + RngCore>(
+        &self,
+        rng: &mut R,
+        context: &SigningContext<'_>,
+        message: &[u8],
+    ) -> SigResult<Signature> {
+        let ctx_bytes = context.to_fips_context()?;
+        self.sign_ctx(rng, &ctx_bytes, message)
+    }
+
+    /// Deterministically sign a message bound to a mandatory [`SigningContext`].
+    pub fn sign_for_role_deterministic(
+        &self,
+        context: &SigningContext<'_>,
+        message: &[u8],
+    ) -> SigResult<Signature> {
+        let ctx_bytes = context.to_fips_context()?;
+        self.sign_ctx_deterministic(&ctx_bytes, message)
+    }
+
+    /// Verify a signature bound to a mandatory [`SigningContext`].
+    pub fn verify_for_role(
+        public_key: &SigPublicKey,
+        context: &SigningContext<'_>,
+        message: &[u8],
+        signature: &Signature,
+    ) -> SigResult<()> {
+        let ctx_bytes = context.to_fips_context()?;
+        Self::verify_ctx(public_key, &ctx_bytes, message, signature)
+    }
+
     /// Sign a pre-computed digest using the `HashML-DSA` construction (FIPS 204 §5.4,
     /// Algorithm 4), hedged.
     ///
@@ -202,6 +243,7 @@ impl MlDsa87Keypair {
     /// Unlike [`Self::sign`]/[`Self::sign_ctx`], `rng` is genuinely used here: it fills
     /// the `rnd` value that `sign_internal` takes directly, so this path is truly
     /// hedged (no `rand_core` 0.10 adapter needed).
+    #[cfg(feature = "prehash")]
     pub fn sign_prehash<R: CryptoRng + RngCore>(
         &self,
         rng: &mut R,
@@ -212,15 +254,17 @@ impl MlDsa87Keypair {
         check_ctx(ctx)?;
         check_prehash(hash, digest, Self::SECURITY_STRENGTH_BITS, "ML-DSA-87")?;
         let m_prime = frame_prehash(ctx, hash, digest);
-        let mut rnd_bytes = [0u8; 32];
-        rng.fill_bytes(&mut rnd_bytes);
-        let rnd: B32 = rnd_bytes.into();
+        let mut rnd_bytes = Zeroizing::new([0u8; 32]);
+        rng.fill_bytes(&mut *rnd_bytes);
+        let mut rnd: B32 = (*rnd_bytes).into();
         let sig = self.signing_key.expanded_key().sign_internal(&[m_prime.as_slice()], &rnd);
+        rnd.as_mut_slice().zeroize();
         Ok(Signature::new(SigAlgorithm::MlDsa87, sig.encode().to_vec()))
     }
 
     /// Sign a pre-computed digest deterministically using the `HashML-DSA`
-    /// construction. See [`Self::sign_prehash`] for the framing and validation rules.
+    /// construction. Requires the `prehash` feature.
+    #[cfg(feature = "prehash")]
     pub fn sign_prehash_deterministic(
         &self,
         ctx: &[u8],
@@ -235,11 +279,9 @@ impl MlDsa87Keypair {
         Ok(Signature::new(SigAlgorithm::MlDsa87, sig.encode().to_vec()))
     }
 
-    /// Verify a signature made with [`Self::sign_prehash`]/[`Self::sign_prehash_deterministic`].
-    ///
-    /// A pre-hash signature does **not** verify via [`Self::verify`]/[`Self::verify_ctx`]
-    /// (and vice versa) — the `0x01` domain byte in `M'` structurally separates
-    /// `HashML-DSA` from pure-mode ML-DSA, per FIPS 204 §5.4.
+    /// Verify a signature made with `sign_prehash` / `sign_prehash_deterministic`.
+    /// Requires the `prehash` feature.
+    #[cfg(feature = "prehash")]
     pub fn verify_prehash(
         public_key: &SigPublicKey,
         ctx: &[u8],
@@ -280,12 +322,16 @@ impl MlDsa87Keypair {
 
     /// Restore a keypair from a 32-byte seed.
     pub fn from_secret_key_bytes(bytes: &[u8]) -> SigResult<Self> {
-        let seed_arr: [u8; 32] = bytes.try_into()
-            .map_err(|_| SigError::InvalidSecretKey(
+        if bytes.len() != 32 {
+            return Err(SigError::InvalidSecretKey(
                 format!("ML-DSA-87 seed must be 32 bytes, got {}", bytes.len())
-            ))?;
-        let seed: Seed = seed_arr.into();
+            ));
+        }
+        let mut seed_arr = Zeroizing::new([0u8; 32]);
+        seed_arr.copy_from_slice(bytes);
+        let mut seed: Seed = (*seed_arr).into();
         let signing_key = SigningKey::<MlDsa87>::new(&seed);
+        seed.as_mut_slice().zeroize();
         Ok(Self { signing_key })
     }
 }

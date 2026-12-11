@@ -1,10 +1,12 @@
 //! Integration tests for ML-DSA (FIPS 204) — all three parameter sets.
 
 use pqc_sig::fips204::{MlDsa44Keypair, MlDsa65Keypair, MlDsa87Keypair};
+#[cfg(feature = "prehash")]
 use pqc_sig::prehash::PreHash;
 use pqc_sig::types::{SigAlgorithm, SigPublicKey, Signature, SignedMessage};
 use pqc_sig::SigError;
 use rand::rngs::OsRng;
+#[cfg(feature = "prehash")]
 use sha2::{Digest, Sha256, Sha384, Sha512};
 
 // ── ML-DSA-44 ─────────────────────────────────────────────────────────────────
@@ -321,6 +323,10 @@ fn ml_dsa_65_sign_ctx_deterministic_is_deterministic() {
 
 // ── Pre-hash signing: sign_prehash / sign_prehash_deterministic / verify_prehash (S-4) ─
 
+#[cfg(feature = "prehash")]
+mod prehash_tests {
+    use super::*;
+
 #[test]
 fn ml_dsa_44_prehash_roundtrip_sha256() {
     let keypair = MlDsa44Keypair::generate(&mut OsRng).expect("keygen failed");
@@ -536,4 +542,5 @@ fn ml_dsa_65_prehash_domain_byte_differs_from_pure_ctx_signing() {
     let err = MlDsa65Keypair::verify_prehash(&pk, ctx, PreHash::Sha512, &digest, &pure_sig)
         .expect_err("a pure-mode (0x00) signature must not verify as HashML-DSA (0x01)");
     assert_eq!(err, SigError::VerificationFailed);
+}
 }
