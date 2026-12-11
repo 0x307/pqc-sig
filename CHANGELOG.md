@@ -55,6 +55,13 @@ brings in 0.4.3. Taken from `git diff v0.4.0 v0.4.3`:
 0.4.3 was released from the `release/0.4` branch, so its full entry is in that branch's
 `CHANGELOG.md`, not below.
 
+## [0.6.0] - 2026-12-10
+
+- **Breaking:** `prehash` is now an opt-in feature.
+- Added role-bound `SigningContext` and `DualSignature` policy and custody checks.
+- Secret types are redacted in debug output.
+- 0.5.x is now legacy and gets security patches until 2027-06-10.
+
 ## [Unreleased]
 
 ## [0.5.3] - 2026-12-02
