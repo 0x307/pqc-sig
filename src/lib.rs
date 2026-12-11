@@ -176,7 +176,10 @@ pub mod types;
 /// algorithm families. See the crate-level "Domain separation" docs above.
 // Its check is only called by the algorithm modules; the encoding-only build keeps the
 // public `MAX_CONTEXT_LEN` constant.
-#[cfg_attr(not(any(feature = "ml-dsa", feature = "slh-dsa", feature = "fndsa")), allow(dead_code))]
+#[cfg_attr(
+    not(any(feature = "ml-dsa", feature = "slh-dsa", feature = "fndsa")),
+    allow(dead_code)
+)]
 mod ctx;
 
 /// Role-specific domain-bound signing contexts (`SigningContext`, `SignerRole`).
@@ -213,15 +216,15 @@ pub mod jose;
 
 // ── Top-Level Re-exports ──────────────────────────────────────────────────────
 
-pub use error::{SigError, SigResult};
-pub use types::{SigAlgorithm, SigPublicKey, SigSecretKey, Signature, SignedMessage};
 pub use ctx::MAX_CONTEXT_LEN;
-pub use role::{SignerRole, SigningContext};
-pub use dual::{DualPolicy, DualPublicKey, DualSignature};
 #[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
-pub use dual::DualSigner;
+pub use dual::{DualSigner, DualSignerSecrets};
+pub use dual::{DualPolicy, DualPublicKey, DualSignature};
+pub use error::{SigError, SigResult};
 #[cfg(feature = "prehash")]
 pub use prehash::PreHash;
+pub use role::{SignerRole, SigningContext};
+pub use types::{SigAlgorithm, SigPublicKey, SigSecretKey, Signature, SignedMessage};
 
 // FIPS 204 — ML-DSA (feature-gated, default)
 #[cfg(feature = "ml-dsa")]
@@ -230,17 +233,14 @@ pub use fips204::{MlDsa44Keypair, MlDsa65Keypair, MlDsa87Keypair};
 // FIPS 205 — SLH-DSA (feature-gated, default)
 #[cfg(feature = "slh-dsa")]
 pub use fips205::{
-    SlhDsaSha2_128sKeypair, SlhDsaSha2_128fKeypair,
-    SlhDsaSha2_192sKeypair, SlhDsaSha2_192fKeypair,
-    SlhDsaSha2_256sKeypair, SlhDsaSha2_256fKeypair,
-    SlhDsaShake128sKeypair, SlhDsaShake128fKeypair,
-    SlhDsaShake192sKeypair, SlhDsaShake192fKeypair,
-    SlhDsaShake256sKeypair, SlhDsaShake256fKeypair,
+    SlhDsaSha2_128fKeypair, SlhDsaSha2_128sKeypair, SlhDsaSha2_192fKeypair, SlhDsaSha2_192sKeypair,
+    SlhDsaSha2_256fKeypair, SlhDsaSha2_256sKeypair, SlhDsaShake128fKeypair, SlhDsaShake128sKeypair,
+    SlhDsaShake192fKeypair, SlhDsaShake192sKeypair, SlhDsaShake256fKeypair, SlhDsaShake256sKeypair,
 };
 
 // FIPS 206 — FN-DSA (feature-gated)
 #[cfg(feature = "fndsa")]
-pub use fips206::{FnDsa512Keypair, FnDsa1024Keypair};
+pub use fips206::{FnDsa1024Keypair, FnDsa512Keypair};
 
 // Hybrid Ed25519 + ML-DSA-65 (feature-gated)
 #[cfg(feature = "hybrid")]
