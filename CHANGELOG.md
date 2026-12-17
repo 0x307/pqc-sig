@@ -55,6 +55,10 @@ brings in 0.4.3. Taken from `git diff v0.4.0 v0.4.3`:
 0.4.3 was released from the `release/0.4` branch, so its full entry is in that branch's
 `CHANGELOG.md`, not below.
 
+## [0.6.1] - 2026-12-17
+
+- Documentation and metadata refresh: README banner and links (0x307.com/crates). No API or code change.
+
 ## [0.6.0] - 2026-12-10
 
 - **Breaking:** `prehash` is now an opt-in feature.
