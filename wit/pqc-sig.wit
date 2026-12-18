@@ -146,7 +146,9 @@ interface ml-dsa {
         parameter-set: func() -> parameter-set;
 
         /// Sign a message, returning the signature bytes.
-        /// Uses randomized (hedged) signing per FIPS 204.
+        /// Signs deterministically (FIPS 204 deterministic variant): the same
+        /// key and message always give the same signature. The Rust API's
+        /// `sign(&mut rng, ..)` accepts an RNG but does not use it.
         /// - ML-DSA-44:  2420 bytes
         /// - ML-DSA-65:  3309 bytes
         /// - ML-DSA-87:  4627 bytes
