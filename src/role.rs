@@ -188,14 +188,10 @@ impl<'a> SigningContext<'a> {
 
         let total_len = ROLE_CONTEXT_WIRE_PREFIX.len()
             + 2
-            + 1
-            + self.protocol.len()
-            + 1
-            + self.network.len()
-            + 1
-            + role_str.len()
-            + 1
-            + self.object_type.len();
+            + 1 + self.protocol.len()
+            + 1 + self.network.len()
+            + 1 + role_str.len()
+            + 1 + self.object_type.len();
 
         if total_len > MAX_CONTEXT_LEN {
             return Err(SigError::ContextTooLong { len: total_len });
@@ -229,17 +225,11 @@ pub fn verify_any_ctx(
     }
     match public_key.algorithm {
         #[cfg(feature = "ml-dsa")]
-        SigAlgorithm::MlDsa44 => {
-            crate::fips204::MlDsa44Keypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::MlDsa44 => crate::fips204::MlDsa44Keypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "ml-dsa")]
-        SigAlgorithm::MlDsa65 => {
-            crate::fips204::MlDsa65Keypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::MlDsa65 => crate::fips204::MlDsa65Keypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "ml-dsa")]
-        SigAlgorithm::MlDsa87 => {
-            crate::fips204::MlDsa87Keypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::MlDsa87 => crate::fips204::MlDsa87Keypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(not(feature = "ml-dsa"))]
         SigAlgorithm::MlDsa44 | SigAlgorithm::MlDsa65 | SigAlgorithm::MlDsa87 => {
             Err(SigError::AlgorithmNotAvailable {
@@ -249,53 +239,29 @@ pub fn verify_any_ctx(
         }
 
         #[cfg(feature = "slh-dsa")]
-        SigAlgorithm::SlhDsaSha2_128s => {
-            crate::fips205::SlhDsaSha2_128sKeypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::SlhDsaSha2_128s => crate::fips205::SlhDsaSha2_128sKeypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "slh-dsa")]
-        SigAlgorithm::SlhDsaSha2_128f => {
-            crate::fips205::SlhDsaSha2_128fKeypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::SlhDsaSha2_128f => crate::fips205::SlhDsaSha2_128fKeypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "slh-dsa")]
-        SigAlgorithm::SlhDsaSha2_192s => {
-            crate::fips205::SlhDsaSha2_192sKeypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::SlhDsaSha2_192s => crate::fips205::SlhDsaSha2_192sKeypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "slh-dsa")]
-        SigAlgorithm::SlhDsaSha2_192f => {
-            crate::fips205::SlhDsaSha2_192fKeypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::SlhDsaSha2_192f => crate::fips205::SlhDsaSha2_192fKeypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "slh-dsa")]
-        SigAlgorithm::SlhDsaSha2_256s => {
-            crate::fips205::SlhDsaSha2_256sKeypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::SlhDsaSha2_256s => crate::fips205::SlhDsaSha2_256sKeypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "slh-dsa")]
-        SigAlgorithm::SlhDsaSha2_256f => {
-            crate::fips205::SlhDsaSha2_256fKeypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::SlhDsaSha2_256f => crate::fips205::SlhDsaSha2_256fKeypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "slh-dsa")]
-        SigAlgorithm::SlhDsaShake128s => {
-            crate::fips205::SlhDsaShake128sKeypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::SlhDsaShake128s => crate::fips205::SlhDsaShake128sKeypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "slh-dsa")]
-        SigAlgorithm::SlhDsaShake128f => {
-            crate::fips205::SlhDsaShake128fKeypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::SlhDsaShake128f => crate::fips205::SlhDsaShake128fKeypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "slh-dsa")]
-        SigAlgorithm::SlhDsaShake192s => {
-            crate::fips205::SlhDsaShake192sKeypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::SlhDsaShake192s => crate::fips205::SlhDsaShake192sKeypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "slh-dsa")]
-        SigAlgorithm::SlhDsaShake192f => {
-            crate::fips205::SlhDsaShake192fKeypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::SlhDsaShake192f => crate::fips205::SlhDsaShake192fKeypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "slh-dsa")]
-        SigAlgorithm::SlhDsaShake256s => {
-            crate::fips205::SlhDsaShake256sKeypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::SlhDsaShake256s => crate::fips205::SlhDsaShake256sKeypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "slh-dsa")]
-        SigAlgorithm::SlhDsaShake256f => {
-            crate::fips205::SlhDsaShake256fKeypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::SlhDsaShake256f => crate::fips205::SlhDsaShake256fKeypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(not(feature = "slh-dsa"))]
         SigAlgorithm::SlhDsaSha2_128s
         | SigAlgorithm::SlhDsaSha2_128f
@@ -314,13 +280,9 @@ pub fn verify_any_ctx(
         }),
 
         #[cfg(feature = "fndsa")]
-        SigAlgorithm::FnDsa512 => {
-            crate::fips206::FnDsa512Keypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::FnDsa512 => crate::fips206::FnDsa512Keypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(feature = "fndsa")]
-        SigAlgorithm::FnDsa1024 => {
-            crate::fips206::FnDsa1024Keypair::verify_ctx(public_key, ctx, message, signature)
-        }
+        SigAlgorithm::FnDsa1024 => crate::fips206::FnDsa1024Keypair::verify_ctx(public_key, ctx, message, signature),
         #[cfg(not(feature = "fndsa"))]
         SigAlgorithm::FnDsa512 | SigAlgorithm::FnDsa1024 => Err(SigError::AlgorithmNotAvailable {
             name: public_key.algorithm.as_str().into(),

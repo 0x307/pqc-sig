@@ -26,7 +26,7 @@ fn dual_signer_export_restore_and_audit_roles() {
     assert_eq!(SignerRole::ComplianceEscrow.as_str(), "compliance-escrow");
 
     let ctx = SigningContext::new(
-        "aethel-chain-audit",
+        "audit-app",
         1,
         "aethel",
         SignerRole::AuditLogger,
