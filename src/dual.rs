@@ -21,7 +21,9 @@ use crate::error::{SigError, SigResult};
 #[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-use crate::types::{SigAlgorithm, SigPublicKey, SigSecretKey, Signature};
+use crate::types::{SigAlgorithm, SigPublicKey, Signature};
+#[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
+use crate::types::SigSecretKey;
 
 #[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
 use rand_core::{CryptoRng, RngCore};

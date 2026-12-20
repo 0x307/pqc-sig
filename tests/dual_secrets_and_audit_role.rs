@@ -1,3 +1,5 @@
+#![cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
+
 use pqc_sig::{DualPolicy, DualSigner, SignerRole, SigningContext};
 use rand::rngs::OsRng;
 
