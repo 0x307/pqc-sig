@@ -55,6 +55,22 @@ brings in 0.4.3. Taken from `git diff v0.4.0 v0.4.3`:
 0.4.3 was released from the `release/0.4` branch, so its full entry is in that branch's
 `CHANGELOG.md`, not below.
 
+## [0.6.2] - 2026-12-21
+
+### Added
+
+- `DualSigner::export_secrets` and `DualSigner::from_secrets`, with the `DualSignerSecrets` bundle:
+  save and restore a dual signer from its raw key bytes. The bundle zeroizes on drop and its `Debug`
+  output is redacted. Treat the exported bytes as secret key material.
+- `SignerRole::AuditLogger` and `SignerRole::ComplianceEscrow`. `SignerRole` is not
+  `#[non_exhaustive]`, so a downstream `match` on it with no wildcard arm must add the two
+  variants. No such match was found in the 0x307 repositories.
+
+### Changed
+
+- `SignerRole` deserialization is now hand-written. It still accepts every previous variant name and also the
+  kebab-case form (`audit-logger`). Serialized output is unchanged.
+
 ## [0.6.1] - 2026-12-17
 
 - Documentation and metadata refresh: README banner and links (0x307.com/crates). No API or code change.
