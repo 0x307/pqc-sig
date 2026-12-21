@@ -7,7 +7,7 @@
 extern crate alloc;
 use alloc::{format, vec::Vec};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::ctx::MAX_CONTEXT_LEN;
 use crate::error::{SigError, SigResult};
@@ -18,7 +18,7 @@ use crate::types::{SigAlgorithm, SigPublicKey, Signature};
 pub const ROLE_CONTEXT_WIRE_PREFIX: &[u8; 12] = b"0x307-ctx-v1";
 
 /// Security-critical signing role bound into a [`SigningContext`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 pub enum SignerRole {
     /// Governance root / credential & trust-anchor issuer.
     GovernanceIssuer,
@@ -42,6 +42,10 @@ pub enum SignerRole {
     CommitteeUpdater,
     /// Delegated agent authority / step-up signer.
     AgentDelegator,
+    /// Immutable compliance & regulatory audit log signer.
+    AuditLogger,
+    /// Independent legal/financial compliance escrow authority.
+    ComplianceEscrow,
     /// Application-defined custom role label (must be non-empty ASCII).
     #[serde(skip)]
     Custom(&'static str),
@@ -62,7 +66,48 @@ impl SignerRole {
             SignerRole::KeyLogWitness => "key-log-witness",
             SignerRole::CommitteeUpdater => "committee-updater",
             SignerRole::AgentDelegator => "agent-delegator",
+            SignerRole::AuditLogger => "audit-logger",
+            SignerRole::ComplianceEscrow => "compliance-escrow",
             SignerRole::Custom(label) => label,
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for SignerRole {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = alloc::string::String::deserialize(deserializer)?;
+        match s.as_str() {
+            "GovernanceIssuer" | "governance-issuer" => Ok(SignerRole::GovernanceIssuer),
+            "RevocationAuthority" | "revocation-authority" => Ok(SignerRole::RevocationAuthority),
+            "ReleaseAttester" | "release-attester" => Ok(SignerRole::ReleaseAttester),
+            "ValidatorAdmission" | "validator-admission" => Ok(SignerRole::ValidatorAdmission),
+            "ValidatorConsensus" | "validator-consensus" => Ok(SignerRole::ValidatorConsensus),
+            "SentinelIdentity" | "sentinel-identity" => Ok(SignerRole::SentinelIdentity),
+            "SentinelOffer" | "sentinel-offer" => Ok(SignerRole::SentinelOffer),
+            "KeyLogAuthority" | "key-log-authority" => Ok(SignerRole::KeyLogAuthority),
+            "KeyLogWitness" | "key-log-witness" => Ok(SignerRole::KeyLogWitness),
+            "CommitteeUpdater" | "committee-updater" => Ok(SignerRole::CommitteeUpdater),
+            "AgentDelegator" | "agent-delegator" => Ok(SignerRole::AgentDelegator),
+            "AuditLogger" | "audit-logger" => Ok(SignerRole::AuditLogger),
+            "ComplianceEscrow" | "compliance-escrow" => Ok(SignerRole::ComplianceEscrow),
+            other => Err(serde::de::Error::unknown_variant(
+                other,
+                &[
+                    "GovernanceIssuer",
+                    "RevocationAuthority",
+                    "ReleaseAttester",
+                    "ValidatorAdmission",
+                    "ValidatorConsensus",
+                    "SentinelIdentity",
+                    "SentinelOffer",
+                    "KeyLogAuthority",
+                    "KeyLogWitness",
+                    "CommitteeUpdater",
+                    "AgentDelegator",
+                    "AuditLogger",
+                    "ComplianceEscrow",
+                ],
+            )),
         }
     }
 }

@@ -219,7 +219,7 @@ pub use ctx::MAX_CONTEXT_LEN;
 pub use role::{SignerRole, SigningContext};
 pub use dual::{DualPolicy, DualPublicKey, DualSignature};
 #[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
-pub use dual::DualSigner;
+pub use dual::{DualSigner, DualSignerSecrets};
 #[cfg(feature = "prehash")]
 pub use prehash::PreHash;
 

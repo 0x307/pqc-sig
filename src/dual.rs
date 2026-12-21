@@ -18,7 +18,12 @@ use alloc::{format, string::{String, ToString}, vec::Vec};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{SigError, SigResult};
+#[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
+use zeroize::{Zeroize, ZeroizeOnDrop};
+
 use crate::types::{SigAlgorithm, SigPublicKey, Signature};
+#[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
+use crate::types::SigSecretKey;
 
 #[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
 use rand_core::{CryptoRng, RngCore};
@@ -319,6 +324,14 @@ enum LatticeHalf {
 
 #[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
 impl LatticeHalf {
+    fn secret_key(&self) -> SigSecretKey {
+        match self {
+            LatticeHalf::MlDsa44(k) => k.secret_key(),
+            LatticeHalf::MlDsa65(k) => k.secret_key(),
+            LatticeHalf::MlDsa87(k) => k.secret_key(),
+        }
+    }
+
     fn public_key(&self) -> SigPublicKey {
         match self {
             LatticeHalf::MlDsa44(k) => k.public_key(),
@@ -352,6 +365,21 @@ enum HashBasedHalf {
 
 #[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
 impl HashBasedHalf {
+    fn secret_key(&self) -> SigSecretKey {
+        match self {
+            HashBasedHalf::Shake128s(k) => k.secret_key(),
+            HashBasedHalf::Shake128f(k) => k.secret_key(),
+            HashBasedHalf::Shake192s(k) => k.secret_key(),
+            HashBasedHalf::Shake192f(k) => k.secret_key(),
+            HashBasedHalf::Shake256s(k) => k.secret_key(),
+            HashBasedHalf::Shake256f(k) => k.secret_key(),
+            HashBasedHalf::Sha2_192s(k) => k.secret_key(),
+            HashBasedHalf::Sha2_192f(k) => k.secret_key(),
+            HashBasedHalf::Sha2_256s(k) => k.secret_key(),
+            HashBasedHalf::Sha2_256f(k) => k.secret_key(),
+        }
+    }
+
     fn public_key(&self) -> SigPublicKey {
         match self {
             HashBasedHalf::Shake128s(k) => k.public_key(),
@@ -395,6 +423,35 @@ impl HashBasedHalf {
             HashBasedHalf::Sha2_256s(k) => k.sign_ctx_deterministic(ctx, msg),
             HashBasedHalf::Sha2_256f(k) => k.sign_ctx_deterministic(ctx, msg),
         }
+    }
+}
+
+/// Zeroize-on-drop exportable secret bundle for persisting a [`DualSigner`] across restarts
+/// (must always be encrypted at rest by the caller, e.g. via `pqc-kem::pure_aead_wrap::seal_with_key_pure`).
+#[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
+#[derive(Clone, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
+pub struct DualSignerSecrets {
+    #[zeroize(skip)]
+    pub policy: DualPolicy,
+    #[zeroize(skip)]
+    pub lattice_algorithm: SigAlgorithm,
+    pub lattice_secret_bytes: Vec<u8>,
+    pub lattice_custody_domain: String,
+    #[zeroize(skip)]
+    pub hash_algorithm: SigAlgorithm,
+    pub hash_secret_bytes: Vec<u8>,
+    pub hash_custody_domain: String,
+}
+
+#[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
+impl core::fmt::Debug for DualSignerSecrets {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("DualSignerSecrets")
+            .field("policy", &self.policy)
+            .field("lattice_algorithm", &self.lattice_algorithm)
+            .field("hash_algorithm", &self.hash_algorithm)
+            .field("secrets", &"[REDACTED]")
+            .finish()
     }
 }
 
@@ -465,6 +522,36 @@ fn verify_disjoint_custody_and_entropy(
 
 #[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
 impl DualSigner {
+    /// Export both secret halves into a zeroize-on-drop [`DualSignerSecrets`] bundle for
+    /// encrypted-at-rest persistence without dropping down to raw algorithm modules.
+    pub fn export_secrets(&self) -> DualSignerSecrets {
+        let lat_sk = self.lattice.secret_key();
+        let hash_sk = self.hash_based.secret_key();
+        DualSignerSecrets {
+            policy: self.policy,
+            lattice_algorithm: lat_sk.algorithm,
+            lattice_secret_bytes: lat_sk.as_bytes().to_vec(),
+            lattice_custody_domain: self.lattice_custody_domain.clone(),
+            hash_algorithm: hash_sk.algorithm,
+            hash_secret_bytes: hash_sk.as_bytes().to_vec(),
+            hash_custody_domain: self.hash_custody_domain.clone(),
+        }
+    }
+
+    /// Restore a [`DualSigner`] from a [`DualSignerSecrets`] bundle, enforcing policy, disjoint
+    /// custody domains, and non-overlapping secret entropy fail-closed.
+    pub fn from_secrets(secrets: &DualSignerSecrets) -> SigResult<Self> {
+        Self::from_seeds_checked(
+            secrets.policy,
+            secrets.lattice_algorithm,
+            &secrets.lattice_secret_bytes,
+            &secrets.lattice_custody_domain,
+            secrets.hash_algorithm,
+            &secrets.hash_secret_bytes,
+            &secrets.hash_custody_domain,
+        )
+    }
+
     /// Generate the recommended fast V3 production pair:
     /// `ML-DSA-65` + `SLH-DSA-SHAKE-192f` under [`DualPolicy::PureShakeLevel3`].
     pub fn generate_ml_dsa_65_shake_192f<R: CryptoRng + RngCore>(
