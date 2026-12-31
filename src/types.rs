@@ -312,6 +312,35 @@ impl SigAlgorithm {
         }
     }
 
+    /// Returns the NIST PQC security category (`1`, `2`, `3`, or `5`).
+    pub const fn nist_security_level(&self) -> u8 {
+        match self {
+            SigAlgorithm::SlhDsaSha2_128s
+            | SigAlgorithm::SlhDsaSha2_128f
+            | SigAlgorithm::SlhDsaShake128s
+            | SigAlgorithm::SlhDsaShake128f
+            | SigAlgorithm::FnDsa512 => 1,
+            SigAlgorithm::MlDsa44 => 2,
+            SigAlgorithm::MlDsa65
+            | SigAlgorithm::SlhDsaSha2_192s
+            | SigAlgorithm::SlhDsaSha2_192f
+            | SigAlgorithm::SlhDsaShake192s
+            | SigAlgorithm::SlhDsaShake192f => 3,
+            SigAlgorithm::MlDsa87
+            | SigAlgorithm::SlhDsaSha2_256s
+            | SigAlgorithm::SlhDsaSha2_256f
+            | SigAlgorithm::SlhDsaShake256s
+            | SigAlgorithm::SlhDsaShake256f
+            | SigAlgorithm::FnDsa1024 => 5,
+        }
+    }
+
+    /// Returns `true` strictly for NSA CNSA 2.0 Level-5 approved general-purpose digital
+    /// signatures (`ML-DSA-87`, NIST FIPS 204).
+    pub const fn is_cnsa_2_0_strict(&self) -> bool {
+        matches!(self, SigAlgorithm::MlDsa87)
+    }
+
     /// Compact 1-byte canonical wire identifier for binary framing.
     pub const fn to_wire_id(&self) -> u8 {
         match self {
