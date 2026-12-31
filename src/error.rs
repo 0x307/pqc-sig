@@ -100,6 +100,14 @@ pub enum SigError {
     /// Dual-signature verification failed on the FIPS 205 stateless hash-based (SLH-DSA) half.
     #[error("dual-signature verification failed: FIPS 205 (SLH-DSA) signature invalid")]
     DualHashBasedFailed,
+
+    /// Algorithm does not satisfy the required cryptographic security profile
+    /// (e.g., `ML-DSA-65` rejected under `SecurityProfile::Cnsa20Strict`).
+    #[error("security profile violation ({profile}): algorithm {algorithm} is not permitted")]
+    ProfileViolation {
+        profile: &'static str,
+        algorithm: &'static str,
+    },
 }
 
 impl SigError {

@@ -1,6 +1,6 @@
 [package]
 name        = "pqc-sig"
-version = "0.6.2"
+version = "0.6.3"
 edition     = "2021"
 rust-version = "1.87"
 authors     = ["Kenneth Harper"]
@@ -177,6 +177,10 @@ required-features = ["jose-composite"]
 [[test]]
 name = "fn_dsa_tests"
 required-features = ["fndsa"]
+
+[[test]]
+name = "security_profile_tests"
+required-features = ["ml-dsa"]
 
 [dev-dependencies]
 rand    = { version = "0.8", features = ["std"] }

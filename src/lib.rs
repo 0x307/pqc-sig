@@ -179,6 +179,10 @@ pub mod types;
 #[cfg_attr(not(any(feature = "ml-dsa", feature = "slh-dsa", feature = "fndsa")), allow(dead_code))]
 mod ctx;
 
+/// Cryptographic security profiles (`StandardPqc`, `Cnsa20Strict`) and downgrade-proof
+/// signature verification entrypoints.
+pub mod profile;
+
 /// Role-specific domain-bound signing contexts (`SigningContext`, `SignerRole`).
 pub mod role;
 
@@ -216,6 +220,7 @@ pub mod jose;
 pub use error::{SigError, SigResult};
 pub use types::{SigAlgorithm, SigPublicKey, SigSecretKey, Signature, SignedMessage};
 pub use ctx::MAX_CONTEXT_LEN;
+pub use profile::{SecurityProfile, verify_ctx_with_profile, verify_with_profile};
 pub use role::{SignerRole, SigningContext};
 pub use dual::{DualPolicy, DualPublicKey, DualSignature};
 #[cfg(all(feature = "ml-dsa", feature = "slh-dsa"))]
